@@ -118,10 +118,14 @@ const createStatements = [
 ];
 
 const alterStatements = [
+  'ALTER TABLE ubs MODIFY COLUMN nome VARCHAR(120) NULL',
+  'ALTER TABLE ubs MODIFY COLUMN bairro VARCHAR(130) NULL',
   'ALTER TABLE ubs MODIFY COLUMN endereco VARCHAR(255) NULL',
   'ALTER TABLE ubs MODIFY COLUMN telefone VARCHAR(30) NULL',
   'ALTER TABLE ubs MODIFY COLUMN horario_funcionamento VARCHAR(120) NULL',
   'ALTER TABLE ubs MODIFY COLUMN imagem_url LONGTEXT NULL',
+  'ALTER TABLE ubs MODIFY COLUMN email VARCHAR(150) NULL',
+  'ALTER TABLE ubs MODIFY COLUMN senha VARCHAR(255) NULL',
   "ALTER TABLE medicamentos MODIFY COLUMN status VARCHAR(30) NOT NULL DEFAULT 'Disponível'",
   'ALTER TABLE medicamentos MODIFY COLUMN registro_anvisa VARCHAR(60) NULL',
   "ALTER TABLE vacinas MODIFY COLUMN data_prevista VARCHAR(50) NULL DEFAULT 'A definir'",

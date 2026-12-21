@@ -8,6 +8,7 @@ const { handleEspecialidadesRoutes, handleAtendimentosRoutes } = require('./rout
 const { handleMedicamentosRoutes } = require('./routes/medicamentos');
 const { handleVacinasRoutes } = require('./routes/vacinas');
 const { handleCampanhasRoutes } = require('./routes/campanhas');
+const { handleAuthRoutes } = require('./routes/auth');
 
 const app = express();
 
@@ -44,6 +45,15 @@ app.use(async (req, res) => {
     }
 
     switch (resource) {
+      case 'health': {
+        if (method !== 'GET') {
+          return jsonResponse(res, { erro: 'Método não suportado.' }, 405);
+        }
+        await pool.query('SELECT 1');
+        return jsonResponse(res, { status: 'ok', database: 'connected' });
+      }
+      case 'auth':
+        return await handleAuthRoutes(req, res, method, segments[1] || null);
       case 'ubs':
         return await handleUbsRoutes(req, res, method, id);
       case 'especialidades':
