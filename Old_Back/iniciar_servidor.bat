@@ -1,0 +1,3 @@
+@echo off
+echo Iniciando servidor PHP GuiaUBS em http://0.0.0.0:8000 ...
+php -c "%~dp0php.ini" -S 0.0.0.0:8000 "%~dp0index.php"
