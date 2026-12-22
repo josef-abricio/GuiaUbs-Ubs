@@ -26,6 +26,7 @@ class InicioUBS extends StatefulWidget {
 }
 
 class _InicioUBSState extends State<InicioUBS> {
+  String _nome = UbsSession.current?['nome']?.toString() ?? 'UBS';
   String? _imagemUrl = UbsSession.current?['imagem_url']?.toString();
 
   @override
@@ -40,6 +41,7 @@ class _InicioUBSState extends State<InicioUBS> {
       if (!mounted) return;
       UbsSession.update(json);
       setState(() {
+        _nome = json['nome']?.toString() ?? _nome;
         _imagemUrl = json['imagem_url']?.toString();
       });
     } catch (_) {
@@ -81,6 +83,7 @@ class _InicioUBSState extends State<InicioUBS> {
       body: Column(
         children: [
           _Header(
+            nome: _nome,
             imagemUrl: _imagemUrl,
             onProfileTap: _openPerfil,
           ),
@@ -117,10 +120,12 @@ class _InicioUBSState extends State<InicioUBS> {
 // -----------------------------------------------------------------------------
 class _Header extends StatelessWidget {
   const _Header({
+    required this.nome,
     required this.imagemUrl,
     required this.onProfileTap,
   });
 
+  final String nome;
   final String? imagemUrl;
   final VoidCallback onProfileTap;
 
@@ -150,7 +155,21 @@ class _Header extends StatelessWidget {
                   size: 48,
                   onTap: onProfileTap,
                 ),
-                const Spacer(),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    'Seja bem-vindo, $nome!',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w500,
+                      color: Colors.white,
+                      height: 1.2,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
                 InkWell(
                   borderRadius: BorderRadius.circular(20),
                   onTap: onProfileTap,
