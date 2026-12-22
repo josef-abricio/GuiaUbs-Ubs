@@ -115,6 +115,19 @@ const createStatements = [
       CONSTRAINT fk_camp_ubs FOREIGN KEY (ubs_id) REFERENCES ubs(id) ON DELETE CASCADE
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
   `,
+  `
+    CREATE TABLE IF NOT EXISTS noticias (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      ubs_id INT NOT NULL,
+      titulo VARCHAR(150) NOT NULL,
+      resumo VARCHAR(255) NOT NULL,
+      conteudo TEXT NULL,
+      imagem_url LONGTEXT NULL,
+      publicada TINYINT(1) NOT NULL DEFAULT 0,
+      data_publicacao VARCHAR(50) NULL,
+      CONSTRAINT fk_not_ubs FOREIGN KEY (ubs_id) REFERENCES ubs(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+  `,
 ];
 
 const alterStatements = [

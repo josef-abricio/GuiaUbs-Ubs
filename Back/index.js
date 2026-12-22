@@ -8,6 +8,7 @@ const { handleEspecialidadesRoutes, handleAtendimentosRoutes } = require('./rout
 const { handleMedicamentosRoutes } = require('./routes/medicamentos');
 const { handleVacinasRoutes } = require('./routes/vacinas');
 const { handleCampanhasRoutes } = require('./routes/campanhas');
+const { handleNoticiasRoutes } = require('./routes/noticias');
 const { handleAuthRoutes } = require('./routes/auth');
 
 const app = express();
@@ -66,6 +67,8 @@ app.use(async (req, res) => {
         return await handleVacinasRoutes(req, res, method, id);
       case 'campanhas':
         return await handleCampanhasRoutes(req, res, method, id, action);
+      case 'noticias':
+        return await handleNoticiasRoutes(req, res, method, id);
       default:
         return jsonResponse(res, { erro: 'Endpoint não encontrado.' }, 404);
     }
