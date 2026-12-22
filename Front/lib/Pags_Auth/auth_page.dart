@@ -245,27 +245,12 @@ class _AuthPageState extends State<AuthPage> {
   }
 
   Widget _buildLogo() {
-    return Container(
-      width: 78,
-      height: 78,
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: AuthColors.green,
-        shape: BoxShape.circle,
-        border: Border.all(color: AuthColors.gold, width: 2.5),
-        boxShadow: [
-          BoxShadow(
-            color: AuthColors.green.withValues(alpha: 0.2),
-            blurRadius: 18,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: const Icon(
-        Icons.local_hospital_rounded,
-        color: Colors.white,
-        size: 38,
-      ),
+    return Image.asset(
+      'lib/IMG/logoApp.png',
+      width: 124,
+      height: 124,
+      fit: BoxFit.contain,
+      semanticLabel: 'Logo GuiaUBS',
     );
   }
 
