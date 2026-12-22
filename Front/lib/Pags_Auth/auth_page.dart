@@ -184,7 +184,7 @@ class _AuthPageState extends State<AuthPage> {
                   _buildLogo(),
                   const SizedBox(height: 10),
                   const Text(
-                    'GuiaUBS',
+                    'guiaubs-ubs',
                     style: TextStyle(
                       fontSize: 26,
                       fontWeight: FontWeight.w800,
@@ -250,7 +250,7 @@ class _AuthPageState extends State<AuthPage> {
       width: 124,
       height: 124,
       fit: BoxFit.contain,
-      semanticLabel: 'Logo GuiaUBS',
+      semanticLabel: 'Logo guiaubs-ubs',
     );
   }
 

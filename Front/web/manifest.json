@@ -1,6 +1,6 @@
 {
-    "name": "guiaubs",
-    "short_name": "guiaubs",
+    "name": "guiaubs-ubs",
+    "short_name": "guiaubs-ubs",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

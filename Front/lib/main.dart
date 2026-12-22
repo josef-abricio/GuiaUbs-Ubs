@@ -5,7 +5,7 @@ void main() {
   runApp(
     const MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'GuiaUBS',
+      title: 'guiaubs-ubs',
       home: AuthPage(),
     ),
   );
