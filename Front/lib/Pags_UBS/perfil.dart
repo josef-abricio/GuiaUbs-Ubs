@@ -3,7 +3,10 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../Pags_Auth/auth_page.dart';
+import '../Pags_Auth/auth_style.dart';
 import '../services/api_service.dart';
+import '../services/ubs_session.dart';
 import '../widgets/ubs_avatar.dart';
 
 class _PerfilColors {
@@ -79,8 +82,9 @@ class _PerfilPageState extends State<PerfilPage> {
       _erro = null;
     });
     try {
-      final json = await ApiService.getUbs(1);
+      final json = await ApiService.getUbs(UbsSession.ubsId);
       if (!mounted) return;
+      UbsSession.update(json);
       setState(() {
         _dados = _PerfilData.fromJson(json);
         _loading = false;
@@ -102,8 +106,24 @@ class _PerfilPageState extends State<PerfilPage> {
       ),
     );
     if (atualizado != null && mounted) {
+      UbsSession.update({
+        'nome': atualizado.nome,
+        'bairro': atualizado.bairro,
+        'endereco': atualizado.endereco,
+        'telefone': atualizado.telefone,
+        'horario_funcionamento': atualizado.horario,
+        'imagem_url': atualizado.imagemUrl,
+      });
       setState(() => _dados = atualizado);
     }
+  }
+
+  void _sair() {
+    UbsSession.clear();
+    Navigator.of(context).pushAndRemoveUntil(
+      greenTransitionRoute(const AuthPage()),
+      (route) => false,
+    );
   }
 
   @override
@@ -113,8 +133,6 @@ class _PerfilPageState extends State<PerfilPage> {
       body: Column(
         children: [
           _PerfilHeader(
-            nomeUnidade: _dados?.nome ?? 'UBS',
-            bairro: _dados?.bairro ?? '',
             imagemUrl: _dados?.imagemUrl,
           ),
           Expanded(
@@ -203,6 +221,23 @@ class _PerfilPageState extends State<PerfilPage> {
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(22),
                                   ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            Center(
+                              child: TextButton.icon(
+                                onPressed: _sair,
+                                icon: const Icon(Icons.logout_rounded, size: 18),
+                                label: const Text(
+                                  'Sair da conta',
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                style: TextButton.styleFrom(
+                                  foregroundColor: _PerfilColors.darkGreen,
                                 ),
                               ),
                             ),
@@ -895,14 +930,8 @@ class _BadgeTitle extends StatelessWidget {
 }
 
 class _PerfilHeader extends StatelessWidget {
-  const _PerfilHeader({
-    required this.nomeUnidade,
-    required this.bairro,
-    required this.imagemUrl,
-  });
+  const _PerfilHeader({required this.imagemUrl});
 
-  final String nomeUnidade;
-  final String bairro;
   final String? imagemUrl;
 
   @override
@@ -921,42 +950,9 @@ class _PerfilHeader extends StatelessWidget {
           Positioned(
             top: top + 18,
             left: 18,
-            right: 20,
-            child: Row(
-              children: [
-                UbsAvatarCircle(
-                  imageUrl: imagemUrl,
-                  size: 46,
-                  backgroundColor: const Color(0xFFD9D9D9),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Olá, $nomeUnidade!',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w500,
-                          color: Colors.white,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      if (bairro.isNotEmpty)
-                        Text(
-                          'Bairro: $bairro',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: Colors.white.withValues(alpha: 0.9),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ],
+            child: UbsHeaderAvatar(
+              imageUrl: imagemUrl,
+              size: 46,
             ),
           ),
         ],
@@ -985,8 +981,8 @@ class _EditarWaveHeader extends StatelessWidget {
           ),
           Positioned(
             top: top + 14,
-            right: 20,
-            child: UbsAvatarCircle(
+            left: 18,
+            child: UbsHeaderAvatar(
               imageUrl: imagemUrl,
               size: 42,
               backgroundColor: _PerfilColors.cream,

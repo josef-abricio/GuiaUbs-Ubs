@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../services/api_service.dart';
+import '../services/ubs_session.dart';
 import '../widgets/confirm_delete_dialog.dart';
+import '../widgets/ubs_avatar.dart';
 
 class _VacColors {
   static const Color green = Color(0xFF2B5620);
@@ -75,7 +77,7 @@ class _VacinasPageState extends State<VacinasPage> {
       _erro = null;
     });
     try {
-      final lista = await ApiService.getVacinas(ubsId: 1);
+      final lista = await ApiService.getVacinas(ubsId: UbsSession.ubsId);
       if (!mounted) return;
       setState(() {
         _vacinas = lista.map((e) => _VacinaItem.fromJson(e)).toList();
@@ -645,7 +647,7 @@ class _CadastroVacinaPageState extends State<CadastroVacinaPage> {
     setState(() => _saving = true);
 
     final payload = {
-      'ubs_id': 1,
+      'ubs_id': UbsSession.ubsId,
       'nome': nome,
       'disponivel': _disponivel,
       'publico_alvo': _publicoController.text.trim().isEmpty
@@ -1030,27 +1032,8 @@ class _VacWaveHeader extends StatelessWidget {
             right: 20,
             child: Row(
               children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFD9D9D9),
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                const Expanded(
-                  child: Text(
-                    'Olá, UBS Santa Luzia!',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 16.5,
-                      fontWeight: FontWeight.w500,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
+                const UbsHeaderAvatar(size: 44),
+                const Spacer(),
                 const Icon(Icons.menu, color: Colors.white, size: 28),
               ],
             ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../services/api_service.dart';
+import '../services/ubs_session.dart';
 import '../widgets/ubs_avatar.dart';
 import 'agenda.dart';
 import 'campanhas.dart';
@@ -25,9 +26,7 @@ class InicioUBS extends StatefulWidget {
 }
 
 class _InicioUBSState extends State<InicioUBS> {
-  String _nome = 'UBS Santa Luzia';
-  String _bairro = 'Santa Luzia';
-  String? _imagemUrl;
+  String? _imagemUrl = UbsSession.current?['imagem_url']?.toString();
 
   @override
   void initState() {
@@ -37,11 +36,10 @@ class _InicioUBSState extends State<InicioUBS> {
 
   Future<void> _carregarResumoUbs() async {
     try {
-      final json = await ApiService.getUbs(1);
+      final json = await ApiService.getUbs(UbsSession.ubsId);
       if (!mounted) return;
+      UbsSession.update(json);
       setState(() {
-        _nome = json['nome']?.toString() ?? _nome;
-        _bairro = json['bairro']?.toString() ?? _bairro;
         _imagemUrl = json['imagem_url']?.toString();
       });
     } catch (_) {
@@ -83,8 +81,6 @@ class _InicioUBSState extends State<InicioUBS> {
       body: Column(
         children: [
           _Header(
-            nome: _nome,
-            bairro: _bairro,
             imagemUrl: _imagemUrl,
             onProfileTap: _openPerfil,
           ),
@@ -121,14 +117,10 @@ class _InicioUBSState extends State<InicioUBS> {
 // -----------------------------------------------------------------------------
 class _Header extends StatelessWidget {
   const _Header({
-    required this.nome,
-    required this.bairro,
     required this.imagemUrl,
     required this.onProfileTap,
   });
 
-  final String nome;
-  final String bairro;
   final String? imagemUrl;
   final VoidCallback onProfileTap;
 
@@ -153,40 +145,12 @@ class _Header extends StatelessWidget {
             right: 20,
             child: Row(
               children: [
-                UbsAvatarCircle(
+                UbsHeaderAvatar(
                   imageUrl: imagemUrl,
                   size: 48,
-                  backgroundColor: const Color(0xFFD9D9D9),
+                  onTap: onProfileTap,
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Olá, $nome!',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w500,
-                          color: Colors.white,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        'Bairro: $bairro',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          color: Colors.white.withValues(alpha: 0.9),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
+                const Spacer(),
                 InkWell(
                   borderRadius: BorderRadius.circular(20),
                   onTap: onProfileTap,

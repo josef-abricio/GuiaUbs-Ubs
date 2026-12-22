@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../services/api_service.dart';
+import '../services/ubs_session.dart';
 import '../widgets/confirm_delete_dialog.dart';
+import '../widgets/ubs_avatar.dart';
 
 class _AgendaColors {
   static const Color green = Color(0xFF2E5A28);
@@ -137,7 +139,7 @@ class _AgendaPageState extends State<AgendaPage> {
       _erro = null;
     });
     try {
-      final lista = await ApiService.getAtendimentos(ubsId: 1);
+      final lista = await ApiService.getAtendimentos(ubsId: UbsSession.ubsId);
       if (!mounted) return;
       setState(() {
         _atendimentos =
@@ -223,11 +225,11 @@ class _AgendaPageState extends State<AgendaPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const _PageTitleRow(
+                  _PageTitleRow(
                     iconAsset: 'lib/IMG/agenda_inicio/Vector.png',
                     title: 'Agendamento',
                     subtitle:
-                        'Veja quais médicos estarão atendendo na\nUBS Santa Luzia e em quais dias.',
+                        'Veja quais médicos estarão atendendo na\n${UbsSession.current?['nome'] ?? 'UBS'} e em quais dias.',
                   ),
                   const SizedBox(height: 14),
                   const _LembreteCard(),
@@ -387,7 +389,7 @@ class _CadastroAtendimentoPageState extends State<CadastroAtendimentoPage> {
 
     try {
       final saved = await ApiService.saveAtendimento({
-        'ubs_id': 1,
+        'ubs_id': UbsSession.ubsId,
         'especialidade_id': _especialidadeIdSelecionada,
         'seg': _diasSelecionados.contains(0),
         'ter': _diasSelecionados.contains(1),
@@ -766,28 +768,21 @@ class _UbsWaveHeader extends StatelessWidget {
     return SizedBox(
       height: height,
       child: Stack(
-        children: [
-          ClipPath(
-            clipper: _AgendaWaveClipper(),
-            child: Container(
-              height: height,
-              width: double.infinity,
-              color: _AgendaColors.green,
-            ),
-          ),
-          Positioned(
-            top: top + 14,
-            right: 22,
-            child: Container(
-              width: 44,
-              height: 44,
-              decoration: const BoxDecoration(
-                color: _AgendaColors.cream,
-                shape: BoxShape.circle,
+            children: [
+              ClipPath(
+                clipper: _AgendaWaveClipper(),
+                child: Container(
+                  height: height,
+                  width: double.infinity,
+                  color: _AgendaColors.green,
+                ),
               ),
-            ),
-          ),
-        ],
+              Positioned(
+                top: top + 14,
+                left: 18,
+                child: const UbsHeaderAvatar(size: 44),
+              ),
+            ],
       ),
     );
   }
@@ -908,11 +903,11 @@ class _LembreteCard extends StatelessWidget {
             size: 38,
           ),
           const SizedBox(width: 10),
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                const Text(
                   'Lembrete importante',
                   style: TextStyle(
                     fontSize: 12,
@@ -920,17 +915,17 @@ class _LembreteCard extends StatelessWidget {
                     color: _AgendaColors.darkGreen,
                   ),
                 ),
-                SizedBox(height: 3),
+                const SizedBox(height: 3),
                 Text(
-                  'Para realizar seu agendamento, é necessário comparecer pessoalmente à UBS Santa Luzia.',
-                  style: TextStyle(
+                  'Para realizar seu agendamento, é necessário comparecer pessoalmente à ${UbsSession.current?['nome'] ?? 'UBS'}.',
+                  style: const TextStyle(
                     fontSize: 10.5,
                     height: 1.25,
                     color: _AgendaColors.darkGreen,
                   ),
                 ),
-                SizedBox(height: 4),
-                Text(
+                const SizedBox(height: 4),
+                const Text(
                   '• Os dias de atendimento podem sofrer alterações.',
                   style: TextStyle(
                     fontSize: 10,

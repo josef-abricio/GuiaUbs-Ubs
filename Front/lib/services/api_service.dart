@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
+import 'ubs_session.dart';
+
 class ApiService {
   static const String _envUrl = String.fromEnvironment('API_URL');
 
@@ -15,9 +17,9 @@ class ApiService {
   }
 
   static Uri _uri(String path, [Map<String, String>? query]) {
-    return Uri.parse('$baseUrl$path').replace(
-      queryParameters: (query == null || query.isEmpty) ? null : query,
-    );
+    return Uri.parse(
+      '$baseUrl$path',
+    ).replace(queryParameters: (query == null || query.isEmpty) ? null : query);
   }
 
   static dynamic _decodeResponse(http.Response res) {
@@ -33,10 +35,68 @@ class ApiService {
   }
 
   // ---------------------------------------------------------------------------
+  // AUTENTICAÇÃO / SAÚDE DO SERVIDOR
+  // ---------------------------------------------------------------------------
+  static Future<bool> checkHealth() async {
+    try {
+      final res = await http
+          .get(_uri('/health'))
+          .timeout(const Duration(seconds: 15));
+      if (res.statusCode != 200) return false;
+      final data = jsonDecode(utf8.decode(res.bodyBytes));
+      return data is Map && data['status'] == 'ok';
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<Map<String, dynamic>> login({
+    required String email,
+    required String senha,
+  }) async {
+    final res = await http
+        .post(
+          _uri('/auth/login'),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({'email': email, 'senha': senha}),
+        )
+        .timeout(const Duration(seconds: 30));
+    return Map<String, dynamic>.from(_decodeResponse(res) as Map);
+  }
+
+  static Future<Map<String, dynamic>> register({
+    required String nome,
+    required String bairro,
+    required String endereco,
+    required String telefone,
+    required String horarioFuncionamento,
+    required String email,
+    required String senha,
+  }) async {
+    final res = await http
+        .post(
+          _uri('/auth/register'),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({
+            'nome': nome,
+            'bairro': bairro,
+            'endereco': endereco,
+            'telefone': telefone,
+            'horario_funcionamento': horarioFuncionamento,
+            'email': email,
+            'senha': senha,
+          }),
+        )
+        .timeout(const Duration(seconds: 30));
+    return Map<String, dynamic>.from(_decodeResponse(res) as Map);
+  }
+
+  // ---------------------------------------------------------------------------
   // UBS / PERFIL
   // ---------------------------------------------------------------------------
-  static Future<Map<String, dynamic>> getUbs([int id = 1]) async {
-    final res = await http.get(_uri('/ubs/$id'));
+  static Future<Map<String, dynamic>> getUbs([int? id]) async {
+    final ubsId = id ?? UbsSession.ubsId;
+    final res = await http.get(_uri('/ubs/$ubsId'));
     return Map<String, dynamic>.from(_decodeResponse(res) as Map);
   }
 
@@ -62,10 +122,11 @@ class ApiService {
   }
 
   static Future<List<Map<String, dynamic>>> getAtendimentos({
-    int ubsId = 1,
+    int? ubsId,
     String? q,
   }) async {
-    final query = <String, String>{'ubs_id': '$ubsId'};
+    final id = ubsId ?? UbsSession.ubsId;
+    final query = <String, String>{'ubs_id': '$id'};
     if (q != null && q.trim().isNotEmpty) query['q'] = q.trim();
     final res = await http.get(_uri('/atendimentos', query));
     final list = _decodeResponse(res) as List<dynamic>;
@@ -92,10 +153,11 @@ class ApiService {
   // MEDICAMENTOS
   // ---------------------------------------------------------------------------
   static Future<List<Map<String, dynamic>>> getMedicamentos({
-    int ubsId = 1,
+    int? ubsId,
     String? q,
   }) async {
-    final query = <String, String>{'ubs_id': '$ubsId'};
+    final id = ubsId ?? UbsSession.ubsId;
+    final query = <String, String>{'ubs_id': '$id'};
     if (q != null && q.trim().isNotEmpty) query['q'] = q.trim();
     final res = await http.get(_uri('/medicamentos', query));
     final list = _decodeResponse(res) as List<dynamic>;
@@ -117,10 +179,11 @@ class ApiService {
   // VACINAS
   // ---------------------------------------------------------------------------
   static Future<List<Map<String, dynamic>>> getVacinas({
-    int ubsId = 1,
+    int? ubsId,
     String? q,
   }) async {
-    final query = <String, String>{'ubs_id': '$ubsId'};
+    final id = ubsId ?? UbsSession.ubsId;
+    final query = <String, String>{'ubs_id': '$id'};
     if (q != null && q.trim().isNotEmpty) query['q'] = q.trim();
     final res = await http.get(_uri('/vacinas', query));
     final list = _decodeResponse(res) as List<dynamic>;
@@ -158,10 +221,9 @@ class ApiService {
   // ---------------------------------------------------------------------------
   // CAMPANHAS
   // ---------------------------------------------------------------------------
-  static Future<List<Map<String, dynamic>>> getCampanhas({
-    int ubsId = 1,
-  }) async {
-    final res = await http.get(_uri('/campanhas', {'ubs_id': '$ubsId'}));
+  static Future<List<Map<String, dynamic>>> getCampanhas({int? ubsId}) async {
+    final id = ubsId ?? UbsSession.ubsId;
+    final res = await http.get(_uri('/campanhas', {'ubs_id': '$id'}));
     final list = _decodeResponse(res) as List<dynamic>;
     return list.map((e) => Map<String, dynamic>.from(e as Map)).toList();
   }

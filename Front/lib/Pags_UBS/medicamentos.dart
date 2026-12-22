@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../services/api_service.dart';
+import '../services/ubs_session.dart';
+import '../widgets/ubs_avatar.dart';
 
 class _MedColors {
   static const Color green = Color(0xFF2B5620);
@@ -74,7 +76,7 @@ class _MedicamentosPageState extends State<MedicamentosPage> {
       _erro = null;
     });
     try {
-      final lista = await ApiService.getMedicamentos(ubsId: 1);
+      final lista = await ApiService.getMedicamentos(ubsId: UbsSession.ubsId);
       if (!mounted) return;
       setState(() {
         _medicamentos =
@@ -676,7 +678,7 @@ class _CadastroMedicamentoPageState extends State<CadastroMedicamentoPage> {
 
     try {
       final saved = await ApiService.createMedicamento({
-        'ubs_id': 1,
+        'ubs_id': UbsSession.ubsId,
         'nome_comercial': nome,
         'status': _statusController.text.trim().isEmpty
             ? 'Disponível'
@@ -1014,8 +1016,19 @@ class _MedWaveHeader extends StatelessWidget {
     return SizedBox(
       height: 102.0 + top,
       width: double.infinity,
-      child: CustomPaint(
-        painter: _MedWavePainter(),
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: CustomPaint(
+              painter: _MedWavePainter(),
+            ),
+          ),
+          Positioned(
+            top: top + 12,
+            left: 18,
+            child: const UbsHeaderAvatar(size: 44),
+          ),
+        ],
       ),
     );
   }

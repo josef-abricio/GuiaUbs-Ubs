@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../services/api_service.dart';
+import '../services/ubs_session.dart';
 import '../widgets/confirm_delete_dialog.dart';
+import '../widgets/ubs_avatar.dart';
 
 class _CampColors {
   static const Color green = Color(0xFF2B5620);
@@ -79,7 +81,7 @@ class _CampanhasPageState extends State<CampanhasPage> {
       _erro = null;
     });
     try {
-      final lista = await ApiService.getCampanhas(ubsId: 1);
+      final lista = await ApiService.getCampanhas(ubsId: UbsSession.ubsId);
       if (!mounted) return;
       setState(() {
         _campanhas = lista.map((e) => _CampanhaItem.fromJson(e)).toList();
@@ -640,13 +642,13 @@ class _CadastroCampanhaPageState extends State<CadastroCampanhaPage> {
     setState(() => _saving = true);
 
     final payload = {
-      'ubs_id': 1,
+      'ubs_id': UbsSession.ubsId,
       'titulo': titulo,
       'descricao': _descricaoController.text.trim().isEmpty
           ? 'Descrição sobre a campanha.'
           : _descricaoController.text.trim(),
       'localizacao': _localizacaoController.text.trim().isEmpty
-          ? 'UBS Santa Luzia'
+          ? (UbsSession.current?['nome']?.toString() ?? 'UBS')
           : _localizacaoController.text.trim(),
       'data_inicio': _inicioController.text.trim(),
       'data_fim': _fimController.text.trim(),
@@ -1029,8 +1031,19 @@ class _CampWaveHeader extends StatelessWidget {
     return SizedBox(
       height: 102.0 + top,
       width: double.infinity,
-      child: CustomPaint(
-        painter: _CampWavePainter(),
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: CustomPaint(
+              painter: _CampWavePainter(),
+            ),
+          ),
+          Positioned(
+            top: top + 12,
+            left: 18,
+            child: const UbsHeaderAvatar(size: 44),
+          ),
+        ],
       ),
     );
   }

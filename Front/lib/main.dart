@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
-import 'Pags_UBS/inicio_ubs.dart';
+import 'Pags_Auth/auth_page.dart';
 
 void main() {
-  runApp(const MaterialApp(
-    home: InicioUBS(),
-  ));
+  runApp(
+    const MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'GuiaUBS',
+      home: AuthPage(),
+    ),
+  );
 }
