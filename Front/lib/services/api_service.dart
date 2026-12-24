@@ -67,6 +67,11 @@ class ApiService {
   // ---------------------------------------------------------------------------
   // UBS / PERFIL / ADMIN
   // ---------------------------------------------------------------------------
+  static Future<Map<String, dynamic>> getAdminResumo() async {
+    final res = await http.get(_uri('/ubs/resumo'));
+    return Map<String, dynamic>.from(_decodeResponse(res) as Map);
+  }
+
   static Future<List<Map<String, dynamic>>> getAllUbs() async {
     final res = await http.get(_uri('/ubs'));
     final list = _decodeResponse(res) as List<dynamic>;

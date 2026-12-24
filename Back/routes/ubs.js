@@ -17,7 +17,31 @@ function normalizeNivel(nivel) {
   return val === 'administrador' ? 'administrador' : 'ubs';
 }
 
-async function handleUbsRoutes(req, res, method, id, action = null) {
+async function handleUbsRoutes(req, res, method, id, action = null, rawSegment1 = null) {
+  if (method === 'GET' && rawSegment1 === 'resumo') {
+    const [[ubsStats]] = await pool.query(`
+      SELECT
+        COUNT(*) AS total_ubs,
+        SUM(CASE WHEN ativa = 1 THEN 1 ELSE 0 END) AS ubs_ativas,
+        SUM(CASE WHEN LOWER(\`nivel_permisão\`) = 'administrador' THEN 1 ELSE 0 END) AS total_admins
+      FROM ubs
+    `);
+    const [[campStats]] = await pool.query('SELECT COUNT(*) AS total FROM campanhas');
+    const [[vacStats]] = await pool.query('SELECT COUNT(*) AS total FROM vacinas');
+    const [[medStats]] = await pool.query('SELECT COUNT(*) AS total FROM medicamentos');
+    const [[atendStats]] = await pool.query('SELECT COUNT(*) AS total FROM atendimentos_ubs');
+
+    return jsonResponse(res, {
+      total_ubs: Number(ubsStats?.total_ubs || 0),
+      ubs_ativas: Number(ubsStats?.ubs_ativas || 0),
+      total_admins: Number(ubsStats?.total_admins || 0),
+      total_campanhas: Number(campStats?.total || 0),
+      total_vacinas: Number(vacStats?.total || 0),
+      total_medicamentos: Number(medStats?.total || 0),
+      total_atendimentos: Number(atendStats?.total || 0),
+    });
+  }
+
   if (method === 'GET' && id === null) {
     const [rows] = await pool.query(`SELECT ${UBS_COLUMNS} FROM ubs ORDER BY id ASC`);
     return jsonResponse(res, rows);
