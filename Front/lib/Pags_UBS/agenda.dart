@@ -583,7 +583,7 @@ class _CadastroAtendimentoPageState extends State<_CadastroAtendimentoPage> {
                           ),
                         const SizedBox(height: 16),
                         const Text(
-                          'Situação / Aviso de atendimento',
+                          'Observações',
                           style: TextStyle(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w600,
@@ -1238,7 +1238,7 @@ class _AtendimentoCard extends StatelessWidget {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    item.statusAtendimento,
+                    'Observações: ${item.statusAtendimento}',
                     style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w600,
