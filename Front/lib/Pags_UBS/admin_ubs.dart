@@ -582,57 +582,67 @@ class _AdminUbsPageState extends State<AdminUbsPage> {
 
   Widget _buildHeader() {
     final nomeAdmin = UbsSession.current?['nome']?.toString() ?? 'Administrador';
-    return Container(
+    final top = MediaQuery.of(context).padding.top;
+    final height = 104.0 + top;
+
+    return SizedBox(
+      height: height,
       width: double.infinity,
-      padding: EdgeInsets.fromLTRB(
-        20,
-        MediaQuery.of(context).padding.top + 14,
-        16,
-        18,
-      ),
-      decoration: const BoxDecoration(
-        color: AuthColors.green,
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(24)),
-      ),
-      child: Row(
+      child: Stack(
         children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.admin_panel_settings_rounded,
-              color: AuthColors.green,
-              size: 24,
+          Positioned.fill(
+            child: CustomPaint(
+              painter: _AdminHeaderWavePainter(),
             ),
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          Positioned(
+            top: top + 14,
+            left: 18,
+            right: 12,
+            child: Row(
               children: [
-                Text(
-                  nomeAdmin,
-                  style: const TextStyle(
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: const BoxDecoration(
                     color: Colors.white,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.admin_panel_settings_rounded,
+                    color: AuthColors.green,
+                    size: 24,
                   ),
                 ),
-                const Text(
-                  'Painel Administrativo • GuiaUBS',
-                  style: TextStyle(color: Colors.white70, fontSize: 12.5),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        nomeAdmin,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 16.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const Text(
+                        'Painel Administrativo • GuiaUBS',
+                        style: TextStyle(color: Colors.white70, fontSize: 12),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  onPressed: _sair,
+                  tooltip: 'Sair',
+                  icon: const Icon(Icons.logout_rounded, color: Colors.white),
                 ),
               ],
             ),
-          ),
-          IconButton(
-            onPressed: _sair,
-            tooltip: 'Sair',
-            icon: const Icon(Icons.logout_rounded, color: Colors.white),
           ),
         ],
       ),
@@ -1235,4 +1245,59 @@ class _AdminUbsPageState extends State<AdminUbsPage> {
       ),
     );
   }
+}
+
+class _AdminHeaderWavePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final fillPath = Path()
+      ..lineTo(0, size.height * 0.90)
+      ..cubicTo(
+        size.width * 0.25,
+        size.height * 0.84,
+        size.width * 0.48,
+        size.height * 0.97,
+        size.width * 0.75,
+        size.height * 0.92,
+      )
+      ..quadraticBezierTo(
+        size.width * 0.88,
+        size.height * 0.89,
+        size.width,
+        size.height * 0.93,
+      )
+      ..lineTo(size.width, 0)
+      ..close();
+
+    final fillPaint = Paint()
+      ..color = AuthColors.green
+      ..style = PaintingStyle.fill;
+    canvas.drawPath(fillPath, fillPaint);
+
+    final waveBorderPath = Path()
+      ..moveTo(0, size.height * 0.90)
+      ..cubicTo(
+        size.width * 0.25,
+        size.height * 0.84,
+        size.width * 0.48,
+        size.height * 0.97,
+        size.width * 0.75,
+        size.height * 0.92,
+      )
+      ..quadraticBezierTo(
+        size.width * 0.88,
+        size.height * 0.89,
+        size.width,
+        size.height * 0.93,
+      );
+
+    final borderPaint = Paint()
+      ..color = const Color(0xFF5D8A4E)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.5;
+    canvas.drawPath(waveBorderPath, borderPaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
