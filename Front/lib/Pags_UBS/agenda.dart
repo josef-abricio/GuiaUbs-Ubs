@@ -66,10 +66,21 @@ class _EspecialidadeOption {
 }
 
 class _AtendimentoItem {
+  static const List<String> statusOpcoes = [
+    'Atendimento normal',
+    'O médico está disponível, mas atende somente gestantes.',
+    'O profissional está realizando visitas domiciliares.',
+    'O atendimento está restrito a determinado programa.',
+    'O atendimento foi encerrado antecipadamente.',
+    'O profissional não poderá comparecer naquele dia.',
+    'A unidade está realizando uma reunião interna.',
+  ];
+
   final int id;
   final int especialidadeId;
   final String especialidade;
   final String descricao;
+  final String statusAtendimento;
   final IconData? icon;
   final String? iconAsset;
   final Set<int> diasAtivos; // 0 = Seg ... 6 = Dom
@@ -79,6 +90,7 @@ class _AtendimentoItem {
     required this.especialidadeId,
     required this.especialidade,
     required this.descricao,
+    required this.statusAtendimento,
     this.icon,
     this.iconAsset,
     required this.diasAtivos,
@@ -95,11 +107,14 @@ class _AtendimentoItem {
         dias.add(i);
       }
     }
+    final statusRaw = json['status_atendimento']?.toString().trim() ?? '';
     return _AtendimentoItem(
       id: (json['id'] as num).toInt(),
       especialidadeId: (json['especialidade_id'] as num).toInt(),
       especialidade: nome,
       descricao: json['especialidade_descricao']?.toString() ?? '',
+      statusAtendimento:
+          statusRaw.isEmpty ? statusOpcoes.first : statusRaw,
       icon: visual.icon,
       iconAsset: visual.iconAsset,
       diasAtivos: dias,
@@ -164,10 +179,10 @@ class _AgendaPageState extends State<AgendaPage> {
     }).toList();
   }
 
-  Future<void> _abrirCadastroAtendimento() async {
+  Future<void> _abrirCadastroAtendimento([_AtendimentoItem? initialItem]) async {
     final novoItem = await Navigator.of(context).push<_AtendimentoItem>(
       MaterialPageRoute(
-        builder: (_) => const CadastroAtendimentoPage(),
+        builder: (_) => _CadastroAtendimentoPage(initialItem: initialItem),
       ),
     );
 
@@ -295,6 +310,7 @@ class _AgendaPageState extends State<AgendaPage> {
                         final item = items[index];
                         return _AtendimentoCard(
                           item: item,
+                          onEdit: () => _abrirCadastroAtendimento(item),
                           onDelete: () => _removerAtendimento(item),
                         );
                       },
@@ -317,15 +333,17 @@ class _AgendaPageState extends State<AgendaPage> {
 // -----------------------------------------------------------------------------
 // TELA DE CADASTRO DE ATENDIMENTO
 // -----------------------------------------------------------------------------
-class CadastroAtendimentoPage extends StatefulWidget {
-  const CadastroAtendimentoPage({super.key});
+class _CadastroAtendimentoPage extends StatefulWidget {
+  const _CadastroAtendimentoPage({this.initialItem});
+
+  final _AtendimentoItem? initialItem;
 
   @override
-  State<CadastroAtendimentoPage> createState() =>
+  State<_CadastroAtendimentoPage> createState() =>
       _CadastroAtendimentoPageState();
 }
 
-class _CadastroAtendimentoPageState extends State<CadastroAtendimentoPage> {
+class _CadastroAtendimentoPageState extends State<_CadastroAtendimentoPage> {
   static const List<String> _diasSemana = [
     'Segunda-feira',
     'Terça-feira',
@@ -340,11 +358,18 @@ class _CadastroAtendimentoPageState extends State<CadastroAtendimentoPage> {
   bool _loadingEsp = true;
   bool _saving = false;
   int? _especialidadeIdSelecionada;
+  String _statusSelecionado = _AtendimentoItem.statusOpcoes.first;
   final Set<int> _diasSelecionados = {};
 
   @override
   void initState() {
     super.initState();
+    final initial = widget.initialItem;
+    if (initial != null) {
+      _especialidadeIdSelecionada = initial.especialidadeId;
+      _statusSelecionado = initial.statusAtendimento;
+      _diasSelecionados.addAll(initial.diasAtivos);
+    }
     _carregarEspecialidades();
   }
 
@@ -391,6 +416,7 @@ class _CadastroAtendimentoPageState extends State<CadastroAtendimentoPage> {
       final saved = await ApiService.saveAtendimento({
         'ubs_id': UbsSession.ubsId,
         'especialidade_id': _especialidadeIdSelecionada,
+        'status_atendimento': _statusSelecionado,
         'seg': _diasSelecionados.contains(0),
         'ter': _diasSelecionados.contains(1),
         'qua': _diasSelecionados.contains(2),
@@ -546,6 +572,56 @@ class _CadastroAtendimentoPageState extends State<CadastroAtendimentoPage> {
                                   () => _especialidadeIdSelecionada = value);
                             },
                           ),
+                        const SizedBox(height: 16),
+                        const Text(
+                          'Situação / Aviso de atendimento',
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                            color: _AgendaColors.darkGreen,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        DropdownButtonFormField<String>(
+                          isExpanded: true,
+                          initialValue: _AtendimentoItem.statusOpcoes
+                                  .contains(_statusSelecionado)
+                              ? _statusSelecionado
+                              : _AtendimentoItem.statusOpcoes.first,
+                          decoration: InputDecoration(
+                            filled: true,
+                            fillColor: _AgendaColors.dayRowCream,
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 10,
+                            ),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(10),
+                              borderSide: BorderSide.none,
+                            ),
+                          ),
+                          items: _AtendimentoItem.statusOpcoes
+                              .map(
+                                (st) => DropdownMenuItem<String>(
+                                  value: st,
+                                  child: Text(
+                                    st,
+                                    overflow: TextOverflow.ellipsis,
+                                    maxLines: 2,
+                                    style: const TextStyle(
+                                      fontSize: 12.5,
+                                      color: _AgendaColors.darkGreen,
+                                    ),
+                                  ),
+                                ),
+                              )
+                              .toList(),
+                          onChanged: (value) {
+                            if (value != null) {
+                              setState(() => _statusSelecionado = value);
+                            }
+                          },
+                        ),
                         const SizedBox(height: 16),
                         Divider(
                           color: _AgendaColors.darkGreen.withValues(alpha: 0.4),
@@ -1018,10 +1094,12 @@ class _SearchField extends StatelessWidget {
 class _AtendimentoCard extends StatelessWidget {
   const _AtendimentoCard({
     required this.item,
+    required this.onEdit,
     required this.onDelete,
   });
 
   final _AtendimentoItem item;
+  final VoidCallback onEdit;
   final VoidCallback onDelete;
 
   static const List<String> _labels = [
@@ -1136,35 +1214,103 @@ class _AtendimentoCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 4),
-          Align(
-            alignment: Alignment.centerRight,
-            child: InkWell(
+          const SizedBox(height: 8),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+            decoration: BoxDecoration(
+              color: item.statusAtendimento == _AtendimentoItem.statusOpcoes.first
+                  ? const Color(0xFFE6F2E9)
+                  : const Color(0xFFFAEAE0),
               borderRadius: BorderRadius.circular(8),
-              onTap: onDelete,
-              child: const Padding(
-                padding: EdgeInsets.all(4),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.delete_outline,
-                      size: 18,
-                      color: Color(0xFFA63A3A),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  item.statusAtendimento == _AtendimentoItem.statusOpcoes.first
+                      ? Icons.check_circle_outline
+                      : Icons.info_outline,
+                  size: 15,
+                  color: item.statusAtendimento ==
+                          _AtendimentoItem.statusOpcoes.first
+                      ? const Color(0xFF236539)
+                      : const Color(0xFFB84300),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    item.statusAtendimento,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: item.statusAtendimento ==
+                              _AtendimentoItem.statusOpcoes.first
+                          ? const Color(0xFF236539)
+                          : const Color(0xFFB84300),
                     ),
-                    SizedBox(width: 4),
-                    Text(
-                      'Apagar',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w500,
-                        color: Color(0xFFA63A3A),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 6),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              InkWell(
+                borderRadius: BorderRadius.circular(8),
+                onTap: onEdit,
+                child: const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.edit_outlined,
+                        size: 16,
+                        color: _AgendaColors.darkGreen,
                       ),
-                    ),
-                  ],
+                      SizedBox(width: 4),
+                      Text(
+                        'Editar',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: _AgendaColors.darkGreen,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
+              const SizedBox(width: 8),
+              InkWell(
+                borderRadius: BorderRadius.circular(8),
+                onTap: onDelete,
+                child: const Padding(
+                  padding: EdgeInsets.all(4),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.delete_outline,
+                        size: 18,
+                        color: Color(0xFFA63A3A),
+                      ),
+                      SizedBox(width: 4),
+                      Text(
+                        'Apagar',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                          color: Color(0xFFA63A3A),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),

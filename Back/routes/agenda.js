@@ -59,6 +59,7 @@ async function handleAtendimentosRoutes(req, res, method, id) {
       `SELECT
          a.id, a.ubs_id, a.especialidade_id,
          a.seg, a.ter, a.qua, a.qui, a.sex, a.sab, a.dom,
+         a.status_atendimento,
          e.nome AS especialidade_nome,
          e.descricao AS especialidade_descricao
        FROM atendimentos_ubs a
@@ -80,6 +81,10 @@ async function handleAtendimentosRoutes(req, res, method, id) {
     }
 
     const days = DAYS.map((day) => toBoolInt(body[day], 0));
+    const statusAtendimento =
+      !isEmpty(body.status_atendimento)
+        ? String(body.status_atendimento).trim()
+        : 'Atendimento normal';
 
     const [existing] = await pool.execute(
       'SELECT id FROM atendimentos_ubs WHERE ubs_id = ? AND especialidade_id = ?',
@@ -93,17 +98,17 @@ async function handleAtendimentosRoutes(req, res, method, id) {
       const existingId = toInt(existing[0].id, 0);
       await pool.execute(
         `UPDATE atendimentos_ubs
-         SET seg = ?, ter = ?, qua = ?, qui = ?, sex = ?, sab = ?, dom = ?
+         SET seg = ?, ter = ?, qua = ?, qui = ?, sex = ?, sab = ?, dom = ?, status_atendimento = ?
          WHERE id = ?`,
-        [...days, existingId],
+        [...days, statusAtendimento, existingId],
       );
       targetId = existingId;
       status = 200;
     } else {
       const [result] = await pool.execute(
-        `INSERT INTO atendimentos_ubs (ubs_id, especialidade_id, seg, ter, qua, qui, sex, sab, dom)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [ubsId, espId, ...days],
+        `INSERT INTO atendimentos_ubs (ubs_id, especialidade_id, seg, ter, qua, qui, sex, sab, dom, status_atendimento)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [ubsId, espId, ...days, statusAtendimento],
       );
       targetId = result.insertId;
       status = 201;
@@ -130,12 +135,16 @@ async function handleAtendimentosRoutes(req, res, method, id) {
     const values = DAYS.map((day) =>
       isSet(body[day]) ? toBoolInt(body[day], Number(atual[day])) : Number(atual[day]),
     );
+    const statusAtendimento =
+      body.status_atendimento !== undefined
+        ? String(body.status_atendimento).trim() || 'Atendimento normal'
+        : atual.status_atendimento || 'Atendimento normal';
 
     await pool.execute(
       `UPDATE atendimentos_ubs
-       SET seg = ?, ter = ?, qua = ?, qui = ?, sex = ?, sab = ?, dom = ?
+       SET seg = ?, ter = ?, qua = ?, qui = ?, sex = ?, sab = ?, dom = ?, status_atendimento = ?
        WHERE id = ?`,
-      [...values, id],
+      [...values, statusAtendimento, id],
     );
 
     const [rows] = await pool.execute('SELECT * FROM atendimentos_ubs WHERE id = ?', [id]);
