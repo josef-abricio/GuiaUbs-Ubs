@@ -358,7 +358,7 @@ class _CadastroAtendimentoPageState extends State<_CadastroAtendimentoPage> {
   bool _loadingEsp = true;
   bool _saving = false;
   int? _especialidadeIdSelecionada;
-  String _statusSelecionado = _AtendimentoItem.statusOpcoes.first;
+  final TextEditingController _statusController = TextEditingController();
   final Set<int> _diasSelecionados = {};
 
   @override
@@ -367,10 +367,16 @@ class _CadastroAtendimentoPageState extends State<_CadastroAtendimentoPage> {
     final initial = widget.initialItem;
     if (initial != null) {
       _especialidadeIdSelecionada = initial.especialidadeId;
-      _statusSelecionado = initial.statusAtendimento;
+      _statusController.text = initial.statusAtendimento;
       _diasSelecionados.addAll(initial.diasAtivos);
     }
     _carregarEspecialidades();
+  }
+
+  @override
+  void dispose() {
+    _statusController.dispose();
+    super.dispose();
   }
 
   Future<void> _carregarEspecialidades() async {
@@ -413,10 +419,13 @@ class _CadastroAtendimentoPageState extends State<_CadastroAtendimentoPage> {
     setState(() => _saving = true);
 
     try {
+      final statusText = _statusController.text.trim();
       final saved = await ApiService.saveAtendimento({
         'ubs_id': UbsSession.ubsId,
         'especialidade_id': _especialidadeIdSelecionada,
-        'status_atendimento': _statusSelecionado,
+        'status_atendimento': statusText.isEmpty
+            ? _AtendimentoItem.statusOpcoes.first
+            : statusText,
         'seg': _diasSelecionados.contains(0),
         'ter': _diasSelecionados.contains(1),
         'qua': _diasSelecionados.contains(2),
@@ -582,13 +591,24 @@ class _CadastroAtendimentoPageState extends State<_CadastroAtendimentoPage> {
                           ),
                         ),
                         const SizedBox(height: 8),
-                        DropdownButtonFormField<String>(
-                          isExpanded: true,
-                          initialValue: _AtendimentoItem.statusOpcoes
-                                  .contains(_statusSelecionado)
-                              ? _statusSelecionado
-                              : _AtendimentoItem.statusOpcoes.first,
+                        TextFormField(
+                          controller: _statusController,
+                          maxLength: 150,
+                          maxLines: 2,
+                          minLines: 1,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: _AgendaColors.darkGreen,
+                          ),
                           decoration: InputDecoration(
+                            hintText:
+                                'Ex.: Atendimento normal, somente gestantes...',
+                            hintStyle: TextStyle(
+                              fontSize: 12,
+                              color: _AgendaColors.subtitleGrey
+                                  .withValues(alpha: 0.75),
+                            ),
+                            counterText: '',
                             filled: true,
                             fillColor: _AgendaColors.dayRowCream,
                             contentPadding: const EdgeInsets.symmetric(
@@ -600,27 +620,6 @@ class _CadastroAtendimentoPageState extends State<_CadastroAtendimentoPage> {
                               borderSide: BorderSide.none,
                             ),
                           ),
-                          items: _AtendimentoItem.statusOpcoes
-                              .map(
-                                (st) => DropdownMenuItem<String>(
-                                  value: st,
-                                  child: Text(
-                                    st,
-                                    overflow: TextOverflow.ellipsis,
-                                    maxLines: 2,
-                                    style: const TextStyle(
-                                      fontSize: 12.5,
-                                      color: _AgendaColors.darkGreen,
-                                    ),
-                                  ),
-                                ),
-                              )
-                              .toList(),
-                          onChanged: (value) {
-                            if (value != null) {
-                              setState(() => _statusSelecionado = value);
-                            }
-                          },
                         ),
                         const SizedBox(height: 16),
                         Divider(
