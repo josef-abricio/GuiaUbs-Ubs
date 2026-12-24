@@ -10,6 +10,9 @@ class ApiService {
 
   static String get baseUrl {
     if (_envUrl.isNotEmpty) return _envUrl;
+    if (kReleaseMode) {
+      return 'https://guiaubs-site.onrender.com/api';
+    }
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
       return 'http://10.0.2.2:8000';
     }
