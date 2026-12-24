@@ -644,9 +644,6 @@ class _CadastroMedicamentoPageState extends State<CadastroMedicamentoPage> {
   final _statusController = TextEditingController();
   final _principioController = TextEditingController();
   final _viaController = TextEditingController();
-  final _anvisaController = TextEditingController();
-  final _fabricanteController = TextEditingController();
-  final _loteController = TextEditingController();
   bool _saving = false;
 
   @override
@@ -655,9 +652,6 @@ class _CadastroMedicamentoPageState extends State<CadastroMedicamentoPage> {
     _statusController.dispose();
     _principioController.dispose();
     _viaController.dispose();
-    _anvisaController.dispose();
-    _fabricanteController.dispose();
-    _loteController.dispose();
     super.dispose();
   }
 
@@ -685,9 +679,6 @@ class _CadastroMedicamentoPageState extends State<CadastroMedicamentoPage> {
             : _statusController.text.trim(),
         'principio_ativo': _principioController.text.trim(),
         'via_administracao': _viaController.text.trim(),
-        'registro_anvisa': _anvisaController.text.trim(),
-        'fabricante': _fabricanteController.text.trim(),
-        'lote_validade': _loteController.text.trim(),
       });
 
       if (!mounted) return;
@@ -790,24 +781,6 @@ class _CadastroMedicamentoPageState extends State<CadastroMedicamentoPage> {
                     hint: 'Ex: Oral',
                     icon: Icons.person_outline,
                     controller: _viaController,
-                  ),
-                  _FormInputField(
-                    label: 'Registro da Anvisa',
-                    hint: 'Ex: 1.2534.9384',
-                    icon: Icons.verified_user_outlined,
-                    controller: _anvisaController,
-                  ),
-                  _FormInputField(
-                    label: 'Fabricante',
-                    hint: 'Ex: Laboratório ABC',
-                    icon: Icons.person_outline,
-                    controller: _fabricanteController,
-                  ),
-                  _FormInputField(
-                    label: 'Lote e validade',
-                    hint: 'Ex: Lote 12345 - 12/2026',
-                    icon: Icons.calendar_today_outlined,
-                    controller: _loteController,
                   ),
                   const SizedBox(height: 10),
                   Row(
