@@ -76,6 +76,7 @@ const createStatements = [
       sab TINYINT(1) NOT NULL DEFAULT 0,
       dom TINYINT(1) NOT NULL DEFAULT 0,
       status_atendimento VARCHAR(150) NOT NULL DEFAULT 'Atendimento normal',
+      aviso_flag VARCHAR(120) NULL,
       CONSTRAINT fk_atend_ubs FOREIGN KEY (ubs_id) REFERENCES ubs(id) ON DELETE CASCADE,
       CONSTRAINT fk_atend_esp FOREIGN KEY (especialidade_id) REFERENCES especialidades(id) ON DELETE CASCADE
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
@@ -189,6 +190,14 @@ async function ensureSchemaAndSeed() {
   if (!hasStatusAtend) {
     await pool
       .query("ALTER TABLE atendimentos_ubs ADD COLUMN status_atendimento VARCHAR(150) NOT NULL DEFAULT 'Atendimento normal'")
+      .catch((err) => {
+        if (err?.code !== 'ER_DUP_FIELDNAME') throw err;
+      });
+  }
+  const hasAvisoFlag = atendCols.some((c) => c.Field.toLowerCase() === 'aviso_flag');
+  if (!hasAvisoFlag) {
+    await pool
+      .query('ALTER TABLE atendimentos_ubs ADD COLUMN aviso_flag VARCHAR(120) NULL')
       .catch((err) => {
         if (err?.code !== 'ER_DUP_FIELDNAME') throw err;
       });

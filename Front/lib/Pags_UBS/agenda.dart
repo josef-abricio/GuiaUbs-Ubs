@@ -76,11 +76,20 @@ class _AtendimentoItem {
     'A unidade está realizando uma reunião interna.',
   ];
 
+  static const List<String> avisoFlags = [
+    'Sem atendimento presencial',
+    'Atendimento suspenso',
+    'Atendimento somente com agendamento',
+    'Atendimento exclusivo para determinado público',
+    'Alteração no horário de funcionamento',
+  ];
+
   final int id;
   final int especialidadeId;
   final String especialidade;
   final String descricao;
   final String statusAtendimento;
+  final String? avisoFlag;
   final IconData? icon;
   final String? iconAsset;
   final Set<int> diasAtivos; // 0 = Seg ... 6 = Dom
@@ -91,6 +100,7 @@ class _AtendimentoItem {
     required this.especialidade,
     required this.descricao,
     required this.statusAtendimento,
+    this.avisoFlag,
     this.icon,
     this.iconAsset,
     required this.diasAtivos,
@@ -108,6 +118,7 @@ class _AtendimentoItem {
       }
     }
     final statusRaw = json['status_atendimento']?.toString().trim() ?? '';
+    final flagRaw = json['aviso_flag']?.toString().trim() ?? '';
     return _AtendimentoItem(
       id: (json['id'] as num).toInt(),
       especialidadeId: (json['especialidade_id'] as num).toInt(),
@@ -115,6 +126,7 @@ class _AtendimentoItem {
       descricao: json['especialidade_descricao']?.toString() ?? '',
       statusAtendimento:
           statusRaw.isEmpty ? statusOpcoes.first : statusRaw,
+      avisoFlag: flagRaw.isEmpty ? null : flagRaw,
       icon: visual.icon,
       iconAsset: visual.iconAsset,
       diasAtivos: dias,
@@ -359,6 +371,7 @@ class _CadastroAtendimentoPageState extends State<_CadastroAtendimentoPage> {
   bool _saving = false;
   int? _especialidadeIdSelecionada;
   final TextEditingController _statusController = TextEditingController();
+  String? _avisoFlagSelecionado;
   final Set<int> _diasSelecionados = {};
 
   @override
@@ -368,6 +381,7 @@ class _CadastroAtendimentoPageState extends State<_CadastroAtendimentoPage> {
     if (initial != null) {
       _especialidadeIdSelecionada = initial.especialidadeId;
       _statusController.text = initial.statusAtendimento;
+      _avisoFlagSelecionado = initial.avisoFlag;
       _diasSelecionados.addAll(initial.diasAtivos);
     }
     _carregarEspecialidades();
@@ -426,6 +440,7 @@ class _CadastroAtendimentoPageState extends State<_CadastroAtendimentoPage> {
         'status_atendimento': statusText.isEmpty
             ? _AtendimentoItem.statusOpcoes.first
             : statusText,
+        'aviso_flag': _avisoFlagSelecionado,
         'seg': _diasSelecionados.contains(0),
         'ter': _diasSelecionados.contains(1),
         'qua': _diasSelecionados.contains(2),
@@ -581,6 +596,55 @@ class _CadastroAtendimentoPageState extends State<_CadastroAtendimentoPage> {
                                   () => _especialidadeIdSelecionada = value);
                             },
                           ),
+                        const SizedBox(height: 16),
+                        const Text(
+                          'Identificador visual (Flag de alteração)',
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                            color: _AgendaColors.darkGreen,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: [
+                            ChoiceChip(
+                              label: const Text('Sem aviso'),
+                              selected: _avisoFlagSelecionado == null,
+                              onSelected: (_) =>
+                                  setState(() => _avisoFlagSelecionado = null),
+                              selectedColor: _AgendaColors.darkGreen,
+                              labelStyle: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                                color: _avisoFlagSelecionado == null
+                                    ? Colors.white
+                                    : _AgendaColors.darkGreen,
+                              ),
+                            ),
+                            ..._AtendimentoItem.avisoFlags.map((flag) {
+                              final selected = _avisoFlagSelecionado == flag;
+                              return ChoiceChip(
+                                label: Text(flag),
+                                selected: selected,
+                                onSelected: (_) => setState(
+                                  () => _avisoFlagSelecionado =
+                                      selected ? null : flag,
+                                ),
+                                selectedColor: const Color(0xFFB84300),
+                                labelStyle: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: selected
+                                      ? Colors.white
+                                      : _AgendaColors.darkGreen,
+                                ),
+                              );
+                            }),
+                          ],
+                        ),
                         const SizedBox(height: 16),
                         const Text(
                           'Observações',
@@ -1213,6 +1277,40 @@ class _AtendimentoCard extends StatelessWidget {
               ),
             ],
           ),
+          if (item.avisoFlag != null && item.avisoFlag!.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFDEAEA),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: const Color(0xFFE8A8A8),
+                ),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.flag_rounded,
+                    size: 15,
+                    color: Color(0xFFC62828),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      item.avisoFlag!,
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFFC62828),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: 8),
           Container(
             width: double.infinity,
