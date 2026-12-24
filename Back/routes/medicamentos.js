@@ -39,8 +39,8 @@ async function handleMedicamentosRoutes(req, res, method, id) {
 
     const [result] = await pool.execute(
       `INSERT INTO medicamentos
-         (ubs_id, nome_comercial, status, principio_ativo, via_administracao, registro_anvisa, fabricante, lote_validade)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+         (ubs_id, nome_comercial, status, principio_ativo, via_administracao, registro_anvisa, fabricante, lote_validade, disponibilidade_local, caf_url)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         toInt(body.ubs_id, 1),
         body.nome_comercial,
@@ -50,6 +50,8 @@ async function handleMedicamentosRoutes(req, res, method, id) {
         body.registro_anvisa ?? null,
         body.fabricante ?? null,
         body.lote_validade ?? null,
+        body.disponibilidade_local === 'caf' ? 'caf' : 'ubs',
+        body.caf_url ?? null,
       ],
     );
 
@@ -69,7 +71,7 @@ async function handleMedicamentosRoutes(req, res, method, id) {
     const body = getJsonBody(req);
     await pool.execute(
       `UPDATE medicamentos
-       SET nome_comercial = ?, status = ?, principio_ativo = ?, via_administracao = ?, registro_anvisa = ?, fabricante = ?, lote_validade = ?
+       SET nome_comercial = ?, status = ?, principio_ativo = ?, via_administracao = ?, registro_anvisa = ?, fabricante = ?, lote_validade = ?, disponibilidade_local = ?, caf_url = ?
        WHERE id = ?`,
       [
         body.nome_comercial ?? atual.nome_comercial,
@@ -79,6 +81,12 @@ async function handleMedicamentosRoutes(req, res, method, id) {
         hasKey(body, 'registro_anvisa') ? body.registro_anvisa : atual.registro_anvisa,
         hasKey(body, 'fabricante') ? body.fabricante : atual.fabricante,
         hasKey(body, 'lote_validade') ? body.lote_validade : atual.lote_validade,
+        hasKey(body, 'disponibilidade_local')
+          ? body.disponibilidade_local === 'caf'
+            ? 'caf'
+            : 'ubs'
+          : atual.disponibilidade_local || 'ubs',
+        hasKey(body, 'caf_url') ? body.caf_url : atual.caf_url,
         id,
       ],
     );

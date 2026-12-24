@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../services/api_service.dart';
 import '../services/ubs_session.dart';
 import '../widgets/ubs_avatar.dart';
+
+const String _defaultCafUrl = 'https://consultacaf.saude.gov.br';
 
 class _MedColors {
   static const Color green = Color(0xFF2B5620);
@@ -25,6 +28,8 @@ class _MedicamentoItem {
   final String registroAnvisa;
   final String fabricante;
   final String loteValidade;
+  final String disponibilidadeLocal;
+  final String cafUrl;
 
   const _MedicamentoItem({
     required this.id,
@@ -35,9 +40,14 @@ class _MedicamentoItem {
     required this.registroAnvisa,
     required this.fabricante,
     required this.loteValidade,
+    this.disponibilidadeLocal = 'ubs',
+    this.cafUrl = _defaultCafUrl,
   });
 
+  bool get isExclusivoCaf => disponibilidadeLocal.toLowerCase() == 'caf';
+
   factory _MedicamentoItem.fromJson(Map<String, dynamic> json) {
+    final caf = json['caf_url']?.toString().trim() ?? '';
     return _MedicamentoItem(
       id: (json['id'] as num).toInt(),
       nomeComercial: json['nome_comercial']?.toString() ?? '',
@@ -47,6 +57,9 @@ class _MedicamentoItem {
       registroAnvisa: json['registro_anvisa']?.toString() ?? '',
       fabricante: json['fabricante']?.toString() ?? '',
       loteValidade: json['lote_validade']?.toString() ?? '',
+      disponibilidadeLocal:
+          json['disponibilidade_local']?.toString() ?? 'ubs',
+      cafUrl: caf.isEmpty ? _defaultCafUrl : caf,
     );
   }
 }
@@ -547,6 +560,70 @@ class _MedicamentoCard extends StatelessWidget {
                     ),
                   ),
                 ],
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: item.isExclusivoCaf
+                            ? const Color(0xFFE2EEFB)
+                            : const Color(0xFFE6F2E9),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        item.isExclusivoCaf
+                            ? 'Exclusivo na CAF'
+                            : 'Disponível nesta UBS',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w600,
+                          color: item.isExclusivoCaf
+                              ? const Color(0xFF1565B8)
+                              : _MedColors.darkGreen,
+                        ),
+                      ),
+                    ),
+                    if (item.isExclusivoCaf)
+                      InkWell(
+                        onTap: () async {
+                          final uri = Uri.tryParse(item.cafUrl);
+                          if (uri != null) {
+                            await launchUrl(
+                              uri,
+                              mode: LaunchMode.externalApplication,
+                            );
+                          }
+                        },
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.open_in_new,
+                              size: 13,
+                              color: Color(0xFF1565B8),
+                            ),
+                            SizedBox(width: 4),
+                            Text(
+                              'Consultar na CAF',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF1565B8),
+                                decoration: TextDecoration.underline,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
               ],
             ),
           ),
@@ -644,6 +721,8 @@ class _CadastroMedicamentoPageState extends State<CadastroMedicamentoPage> {
   final _statusController = TextEditingController();
   final _principioController = TextEditingController();
   final _viaController = TextEditingController();
+  final _cafUrlController = TextEditingController(text: _defaultCafUrl);
+  String _disponibilidadeLocal = 'ubs';
   bool _saving = false;
 
   @override
@@ -652,6 +731,7 @@ class _CadastroMedicamentoPageState extends State<CadastroMedicamentoPage> {
     _statusController.dispose();
     _principioController.dispose();
     _viaController.dispose();
+    _cafUrlController.dispose();
     super.dispose();
   }
 
@@ -679,6 +759,12 @@ class _CadastroMedicamentoPageState extends State<CadastroMedicamentoPage> {
             : _statusController.text.trim(),
         'principio_ativo': _principioController.text.trim(),
         'via_administracao': _viaController.text.trim(),
+        'disponibilidade_local': _disponibilidadeLocal,
+        'caf_url': _disponibilidadeLocal == 'caf'
+            ? (_cafUrlController.text.trim().isEmpty
+                ? _defaultCafUrl
+                : _cafUrlController.text.trim())
+            : null,
       });
 
       if (!mounted) return;
@@ -782,6 +868,86 @@ class _CadastroMedicamentoPageState extends State<CadastroMedicamentoPage> {
                     icon: Icons.person_outline,
                     controller: _viaController,
                   ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Disponibilidade',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: _MedColors.darkGreen,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Container(
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: _MedColors.gold.withValues(alpha: 0.7),
+                      ),
+                    ),
+                    child: Column(
+                      children: [
+                        CheckboxListTile(
+                          value: _disponibilidadeLocal == 'ubs',
+                          activeColor: _MedColors.green,
+                          controlAffinity: ListTileControlAffinity.leading,
+                          title: const Text(
+                            'Disponível nesta UBS',
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              color: _MedColors.darkGreen,
+                            ),
+                          ),
+                          onChanged: (_) =>
+                              setState(() => _disponibilidadeLocal = 'ubs'),
+                        ),
+                        const Divider(height: 1),
+                        CheckboxListTile(
+                          value: _disponibilidadeLocal == 'caf',
+                          activeColor: _MedColors.green,
+                          controlAffinity: ListTileControlAffinity.leading,
+                          title: const Text(
+                            'Disponível exclusivamente na CAF',
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              color: _MedColors.darkGreen,
+                            ),
+                          ),
+                          onChanged: (_) =>
+                              setState(() => _disponibilidadeLocal = 'caf'),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (_disponibilidadeLocal == 'caf') ...[
+                    const SizedBox(height: 12),
+                    _FormInputField(
+                      label: 'Link do sistema de consulta da CAF',
+                      hint: _defaultCafUrl,
+                      icon: Icons.link,
+                      controller: _cafUrlController,
+                    ),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        onPressed: () async {
+                          final urlText = _cafUrlController.text.trim().isEmpty
+                              ? _defaultCafUrl
+                              : _cafUrlController.text.trim();
+                          final uri = Uri.tryParse(urlText);
+                          if (uri != null) {
+                            await launchUrl(
+                              uri,
+                              mode: LaunchMode.externalApplication,
+                            );
+                          }
+                        },
+                        icon: const Icon(Icons.open_in_new, size: 17),
+                        label: const Text('Acessar sistema de consulta da CAF'),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 10),
                   Row(
                     children: [

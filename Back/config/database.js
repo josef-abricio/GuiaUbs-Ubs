@@ -92,6 +92,8 @@ const createStatements = [
       registro_anvisa VARCHAR(60) NULL,
       fabricante VARCHAR(120) NULL,
       lote_validade VARCHAR(100) NULL,
+      disponibilidade_local VARCHAR(40) NOT NULL DEFAULT 'ubs',
+      caf_url VARCHAR(255) NULL,
       CONSTRAINT fk_med_ubs FOREIGN KEY (ubs_id) REFERENCES ubs(id) ON DELETE CASCADE
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
   `,
@@ -219,6 +221,21 @@ async function ensureSchemaAndSeed() {
     if (!campCols.some((c) => c.Field.toLowerCase() === col)) {
       await pool
         .query(`ALTER TABLE campanhas ADD COLUMN ${col} ${def}`)
+        .catch((err) => {
+          if (err?.code !== 'ER_DUP_FIELDNAME') throw err;
+        });
+    }
+  }
+
+  const [medCols] = await pool.query('SHOW COLUMNS FROM medicamentos');
+  const medAdds = [
+    ['disponibilidade_local', "VARCHAR(40) NOT NULL DEFAULT 'ubs'"],
+    ['caf_url', 'VARCHAR(255) NULL'],
+  ];
+  for (const [col, def] of medAdds) {
+    if (!medCols.some((c) => c.Field.toLowerCase() === col)) {
+      await pool
+        .query(`ALTER TABLE medicamentos ADD COLUMN ${col} ${def}`)
         .catch((err) => {
           if (err?.code !== 'ER_DUP_FIELDNAME') throw err;
         });
