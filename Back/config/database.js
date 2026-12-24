@@ -166,15 +166,21 @@ async function ensureSchemaAndSeed() {
   }
 
   const [cols] = await pool.query('SHOW COLUMNS FROM ubs');
-  const hasNivelPermisao = cols.some((c) => c.Field === 'nivel_permisão');
+  const hasNivelPermisao = cols.some((c) => c.Field.toLowerCase() === 'nivel_permisão');
   if (!hasNivelPermisao) {
-    await pool.query(
-      "ALTER TABLE ubs ADD COLUMN `nivel_permisão` VARCHAR(30) NOT NULL DEFAULT 'ubs'",
-    );
+    await pool
+      .query("ALTER TABLE ubs ADD COLUMN `nivel_permisão` VARCHAR(30) NOT NULL DEFAULT 'ubs'")
+      .catch((err) => {
+        if (err?.code !== 'ER_DUP_FIELDNAME') throw err;
+      });
   }
-  const hasResponsavel = cols.some((c) => c.Field === 'responsavel');
+  const hasResponsavel = cols.some((c) => c.Field.toLowerCase() === 'responsavel');
   if (!hasResponsavel) {
-    await pool.query('ALTER TABLE ubs ADD COLUMN responsavel VARCHAR(120) NULL');
+    await pool
+      .query('ALTER TABLE ubs ADD COLUMN responsavel VARCHAR(120) NULL')
+      .catch((err) => {
+        if (err?.code !== 'ER_DUP_FIELDNAME') throw err;
+      });
   }
 
   const [adminRows] = await pool.query(
