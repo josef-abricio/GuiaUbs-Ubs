@@ -371,6 +371,7 @@ class _CadastroAtendimentoPageState extends State<_CadastroAtendimentoPage> {
   bool _saving = false;
   int? _especialidadeIdSelecionada;
   final TextEditingController _statusController = TextEditingController();
+  final TextEditingController _flagController = TextEditingController();
   String? _avisoFlagSelecionado;
   final Set<int> _diasSelecionados = {};
 
@@ -382,6 +383,7 @@ class _CadastroAtendimentoPageState extends State<_CadastroAtendimentoPage> {
       _especialidadeIdSelecionada = initial.especialidadeId;
       _statusController.text = initial.statusAtendimento;
       _avisoFlagSelecionado = initial.avisoFlag;
+      _flagController.text = initial.avisoFlag ?? '';
       _diasSelecionados.addAll(initial.diasAtivos);
     }
     _carregarEspecialidades();
@@ -390,6 +392,7 @@ class _CadastroAtendimentoPageState extends State<_CadastroAtendimentoPage> {
   @override
   void dispose() {
     _statusController.dispose();
+    _flagController.dispose();
     super.dispose();
   }
 
@@ -434,13 +437,14 @@ class _CadastroAtendimentoPageState extends State<_CadastroAtendimentoPage> {
 
     try {
       final statusText = _statusController.text.trim();
+      final flagText = _flagController.text.trim();
       final saved = await ApiService.saveAtendimento({
         'ubs_id': UbsSession.ubsId,
         'especialidade_id': _especialidadeIdSelecionada,
         'status_atendimento': statusText.isEmpty
             ? _AtendimentoItem.statusOpcoes.first
             : statusText,
-        'aviso_flag': _avisoFlagSelecionado,
+        'aviso_flag': flagText.isEmpty ? null : flagText,
         'seg': _diasSelecionados.contains(0),
         'ter': _diasSelecionados.contains(1),
         'qua': _diasSelecionados.contains(2),
@@ -606,6 +610,42 @@ class _CadastroAtendimentoPageState extends State<_CadastroAtendimentoPage> {
                           ),
                         ),
                         const SizedBox(height: 8),
+                        TextFormField(
+                          controller: _flagController,
+                          maxLength: 120,
+                          onChanged: (val) {
+                            final trimmed = val.trim();
+                            setState(() {
+                              _avisoFlagSelecionado =
+                                  trimmed.isEmpty ? null : trimmed;
+                            });
+                          },
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: _AgendaColors.darkGreen,
+                          ),
+                          decoration: InputDecoration(
+                            hintText:
+                                'Digite uma flag ou toque nas sugestões abaixo...',
+                            hintStyle: TextStyle(
+                              fontSize: 12,
+                              color: _AgendaColors.subtitleGrey
+                                  .withValues(alpha: 0.75),
+                            ),
+                            counterText: '',
+                            filled: true,
+                            fillColor: _AgendaColors.dayRowCream,
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 10,
+                            ),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(10),
+                              borderSide: BorderSide.none,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
                         Wrap(
                           spacing: 6,
                           runSpacing: 6,
@@ -613,8 +653,10 @@ class _CadastroAtendimentoPageState extends State<_CadastroAtendimentoPage> {
                             ChoiceChip(
                               label: const Text('Sem aviso'),
                               selected: _avisoFlagSelecionado == null,
-                              onSelected: (_) =>
-                                  setState(() => _avisoFlagSelecionado = null),
+                              onSelected: (_) => setState(() {
+                                _avisoFlagSelecionado = null;
+                                _flagController.clear();
+                              }),
                               selectedColor: _AgendaColors.darkGreen,
                               labelStyle: TextStyle(
                                 fontSize: 11.5,
@@ -629,10 +671,15 @@ class _CadastroAtendimentoPageState extends State<_CadastroAtendimentoPage> {
                               return ChoiceChip(
                                 label: Text(flag),
                                 selected: selected,
-                                onSelected: (_) => setState(
-                                  () => _avisoFlagSelecionado =
-                                      selected ? null : flag,
-                                ),
+                                onSelected: (_) => setState(() {
+                                  if (selected) {
+                                    _avisoFlagSelecionado = null;
+                                    _flagController.clear();
+                                  } else {
+                                    _avisoFlagSelecionado = flag;
+                                    _flagController.text = flag;
+                                  }
+                                }),
                                 selectedColor: const Color(0xFFB84300),
                                 labelStyle: TextStyle(
                                   fontSize: 11.5,
