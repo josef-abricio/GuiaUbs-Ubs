@@ -52,7 +52,8 @@ const createStatements = [
       ativa TINYINT(1) NOT NULL DEFAULT 1,
       email VARCHAR(150) NULL UNIQUE,
       senha VARCHAR(255) NULL,
-      \`nivel_permisão\` VARCHAR(30) NOT NULL DEFAULT 'ubs'
+      \`nivel_permisão\` VARCHAR(30) NOT NULL DEFAULT 'ubs',
+      responsavel VARCHAR(120) NULL
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
   `,
   `
@@ -170,6 +171,10 @@ async function ensureSchemaAndSeed() {
     await pool.query(
       "ALTER TABLE ubs ADD COLUMN `nivel_permisão` VARCHAR(30) NOT NULL DEFAULT 'ubs'",
     );
+  }
+  const hasResponsavel = cols.some((c) => c.Field === 'responsavel');
+  if (!hasResponsavel) {
+    await pool.query('ALTER TABLE ubs ADD COLUMN responsavel VARCHAR(120) NULL');
   }
 
   const [adminRows] = await pool.query(

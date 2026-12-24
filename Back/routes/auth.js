@@ -3,7 +3,7 @@ const { jsonResponse, getJsonBody, isEmpty } = require('../helpers/http');
 const { hashPassword, verifyPassword } = require('../helpers/auth');
 
 const PUBLIC_COLUMNS =
-  'id, nome, bairro, endereco, telefone, horario_funcionamento, imagem_url, ativa, email, `nivel_permisão`';
+  'id, nome, bairro, endereco, telefone, horario_funcionamento, imagem_url, ativa, email, `nivel_permisão`, responsavel';
 
 function normalizeEmail(value) {
   return String(value ?? '').trim().toLowerCase();

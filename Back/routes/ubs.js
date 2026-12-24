@@ -10,7 +10,7 @@ const {
 const { hashPassword } = require('../helpers/auth');
 
 const UBS_COLUMNS =
-  'id, nome, bairro, endereco, telefone, horario_funcionamento, imagem_url, ativa, email, `nivel_permisão`';
+  'id, nome, bairro, endereco, telefone, horario_funcionamento, imagem_url, ativa, email, `nivel_permisão`, responsavel';
 
 function normalizeNivel(nivel) {
   const val = String(nivel ?? 'ubs').trim().toLowerCase();
@@ -63,8 +63,8 @@ async function handleUbsRoutes(req, res, method, id, action = null) {
     }
 
     const [result] = await pool.execute(
-      `INSERT INTO ubs (nome, bairro, endereco, telefone, horario_funcionamento, imagem_url, ativa, email, senha, \`nivel_permisão\`)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO ubs (nome, bairro, endereco, telefone, horario_funcionamento, imagem_url, ativa, email, senha, \`nivel_permisão\`, responsavel)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         String(body.nome).trim(),
         String(body.bairro).trim(),
@@ -76,6 +76,7 @@ async function handleUbsRoutes(req, res, method, id, action = null) {
         emailNorm,
         senhaRaw.length > 0 ? hashPassword(senhaRaw) : null,
         normalizeNivel(body['nivel_permisão']),
+        body.responsavel ? String(body.responsavel).trim() : null,
       ],
     );
 
@@ -116,7 +117,7 @@ async function handleUbsRoutes(req, res, method, id, action = null) {
 
     await pool.execute(
       `UPDATE ubs
-       SET nome = ?, bairro = ?, endereco = ?, telefone = ?, horario_funcionamento = ?, imagem_url = ?, ativa = ?, email = ?, \`nivel_permisão\` = ?
+       SET nome = ?, bairro = ?, endereco = ?, telefone = ?, horario_funcionamento = ?, imagem_url = ?, ativa = ?, email = ?, \`nivel_permisão\` = ?, responsavel = ?
        WHERE id = ?`,
       [
         body.nome ?? atual.nome,
@@ -128,6 +129,9 @@ async function handleUbsRoutes(req, res, method, id, action = null) {
         isSet(body.ativa) ? toBoolInt(body.ativa, ativaAtual) : ativaAtual,
         hasKey(body, 'email') ? body.email : atual.email,
         novoNivel,
+        hasKey(body, 'responsavel')
+          ? (body.responsavel ? String(body.responsavel).trim() : null)
+          : atual.responsavel,
         id,
       ],
     );
