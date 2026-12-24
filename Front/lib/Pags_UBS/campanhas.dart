@@ -25,6 +25,10 @@ class _CampanhaItem {
   final String localizacao;
   final String dataInicio;
   final String dataFim;
+  final String publicoAlvo;
+  final String horarioRealizacao;
+  final String servicosOfertados;
+  final String atividadesDisponiveis;
   final bool publicada;
 
   const _CampanhaItem({
@@ -34,6 +38,10 @@ class _CampanhaItem {
     required this.localizacao,
     required this.dataInicio,
     required this.dataFim,
+    this.publicoAlvo = '',
+    this.horarioRealizacao = '',
+    this.servicosOfertados = '',
+    this.atividadesDisponiveis = '',
     this.publicada = false,
   });
 
@@ -45,6 +53,10 @@ class _CampanhaItem {
       localizacao: json['localizacao']?.toString() ?? '',
       dataInicio: json['data_inicio']?.toString() ?? '',
       dataFim: json['data_fim']?.toString() ?? '',
+      publicoAlvo: json['publico_alvo']?.toString() ?? '',
+      horarioRealizacao: json['horario_realizacao']?.toString() ?? '',
+      servicosOfertados: json['servicos_ofertados']?.toString() ?? '',
+      atividadesDisponiveis: json['atividades_disponiveis']?.toString() ?? '',
       publicada: json['publicada'] == 1 || json['publicada'] == true,
     );
   }
@@ -390,7 +402,42 @@ class _CampanhaCard extends StatelessWidget {
                         color: _CampColors.textMuted,
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Público-alvo: ${item.publicoAlvo.isNotEmpty ? item.publicoAlvo : 'Toda a comunidade'}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w600,
+                        color: _CampColors.darkGreen,
+                      ),
+                    ),
+                    if (item.servicosOfertados.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        'Serviços: ${item.servicosOfertados}',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 10.5,
+                          color: _CampColors.textMuted,
+                        ),
+                      ),
+                    ],
+                    if (item.atividadesDisponiveis.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        'Atividades: ${item.atividadesDisponiveis}',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 10.5,
+                          color: _CampColors.textMuted,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 6),
                     Row(
                       children: [
                         const Icon(
@@ -599,6 +646,10 @@ class _CadastroCampanhaPageState extends State<CadastroCampanhaPage> {
   late final TextEditingController _localizacaoController;
   late final TextEditingController _inicioController;
   late final TextEditingController _fimController;
+  late final TextEditingController _publicoController;
+  late final TextEditingController _horarioController;
+  late final TextEditingController _servicosController;
+  late final TextEditingController _atividadesController;
   bool _saving = false;
 
   @override
@@ -614,6 +665,14 @@ class _CadastroCampanhaPageState extends State<CadastroCampanhaPage> {
         TextEditingController(text: widget.initialItem?.dataInicio ?? '');
     _fimController =
         TextEditingController(text: widget.initialItem?.dataFim ?? '');
+    _publicoController =
+        TextEditingController(text: widget.initialItem?.publicoAlvo ?? '');
+    _horarioController = TextEditingController(
+        text: widget.initialItem?.horarioRealizacao ?? '');
+    _servicosController = TextEditingController(
+        text: widget.initialItem?.servicosOfertados ?? '');
+    _atividadesController = TextEditingController(
+        text: widget.initialItem?.atividadesDisponiveis ?? '');
   }
 
   @override
@@ -623,6 +682,10 @@ class _CadastroCampanhaPageState extends State<CadastroCampanhaPage> {
     _localizacaoController.dispose();
     _inicioController.dispose();
     _fimController.dispose();
+    _publicoController.dispose();
+    _horarioController.dispose();
+    _servicosController.dispose();
+    _atividadesController.dispose();
     super.dispose();
   }
 
@@ -652,6 +715,10 @@ class _CadastroCampanhaPageState extends State<CadastroCampanhaPage> {
           : _localizacaoController.text.trim(),
       'data_inicio': _inicioController.text.trim(),
       'data_fim': _fimController.text.trim(),
+      'publico_alvo': _publicoController.text.trim(),
+      'horario_realizacao': _horarioController.text.trim(),
+      'servicos_ofertados': _servicosController.text.trim(),
+      'atividades_disponiveis': _atividadesController.text.trim(),
       'publicada': widget.initialItem?.publicada ?? false,
     };
 
@@ -784,6 +851,66 @@ class _CadastroCampanhaPageState extends State<CadastroCampanhaPage> {
                         border: InputBorder.none,
                       ),
                     ),
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Público-alvo',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: _CampColors.darkGreen,
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  _GoldBorderField(
+                    controller: _publicoController,
+                    hint: 'Ex: Pessoas idosas, gestantes...',
+                    icon: Icons.groups_outlined,
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Horários de realização',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: _CampColors.darkGreen,
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  _GoldBorderField(
+                    controller: _horarioController,
+                    hint: 'Ex: 08:00 às 16:30 ou A ser informado pela UBS',
+                    icon: Icons.access_time,
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Serviços ofertados',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: _CampColors.darkGreen,
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  _GoldBorderField(
+                    controller: _servicosController,
+                    hint: 'Ex: Testes rápidos, Atendimento psicológico, Orientações',
+                    icon: Icons.medical_services_outlined,
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Atividades disponíveis',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: _CampColors.darkGreen,
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  _GoldBorderField(
+                    controller: _atividadesController,
+                    hint: 'Ex: Rodas de conversa, aferição de pressão...',
+                    icon: Icons.event_note_outlined,
                   ),
                   const SizedBox(height: 12),
                   const Text(

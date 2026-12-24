@@ -36,8 +36,9 @@ async function handleCampanhasRoutes(req, res, method, id, action) {
 
     const [result] = await pool.execute(
       `INSERT INTO campanhas
-         (ubs_id, titulo, descricao, localizacao, data_inicio, data_fim, imagem_url, publicada)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+         (ubs_id, titulo, descricao, localizacao, data_inicio, data_fim, imagem_url,
+          publico_alvo, horario_realizacao, servicos_ofertados, atividades_disponiveis, publicada)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         toInt(body.ubs_id, 1),
         body.titulo,
@@ -46,6 +47,10 @@ async function handleCampanhasRoutes(req, res, method, id, action) {
         body.data_inicio ?? null,
         body.data_fim ?? null,
         body.imagem_url ?? null,
+        body.publico_alvo ?? null,
+        body.horario_realizacao ?? null,
+        body.servicos_ofertados ?? null,
+        body.atividades_disponiveis ?? null,
         isSet(body.publicada) ? toBoolInt(body.publicada, 0) : 0,
       ],
     );
@@ -79,7 +84,8 @@ async function handleCampanhasRoutes(req, res, method, id, action) {
     const publicadaAtual = Number(atual.publicada);
     await pool.execute(
       `UPDATE campanhas
-       SET titulo = ?, descricao = ?, localizacao = ?, data_inicio = ?, data_fim = ?, imagem_url = ?, publicada = ?
+       SET titulo = ?, descricao = ?, localizacao = ?, data_inicio = ?, data_fim = ?, imagem_url = ?,
+           publico_alvo = ?, horario_realizacao = ?, servicos_ofertados = ?, atividades_disponiveis = ?, publicada = ?
        WHERE id = ?`,
       [
         body.titulo ?? atual.titulo,
@@ -88,6 +94,12 @@ async function handleCampanhasRoutes(req, res, method, id, action) {
         hasKey(body, 'data_inicio') ? body.data_inicio : atual.data_inicio,
         hasKey(body, 'data_fim') ? body.data_fim : atual.data_fim,
         hasKey(body, 'imagem_url') ? body.imagem_url : atual.imagem_url,
+        hasKey(body, 'publico_alvo') ? body.publico_alvo : atual.publico_alvo,
+        hasKey(body, 'horario_realizacao') ? body.horario_realizacao : atual.horario_realizacao,
+        hasKey(body, 'servicos_ofertados') ? body.servicos_ofertados : atual.servicos_ofertados,
+        hasKey(body, 'atividades_disponiveis')
+          ? body.atividades_disponiveis
+          : atual.atividades_disponiveis,
         isSet(body.publicada) ? toBoolInt(body.publicada, publicadaAtual) : publicadaAtual,
         id,
       ],

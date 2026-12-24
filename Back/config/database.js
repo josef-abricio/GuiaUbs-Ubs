@@ -115,7 +115,11 @@ const createStatements = [
       localizacao VARCHAR(150) NOT NULL,
       data_inicio VARCHAR(50) NULL,
       data_fim VARCHAR(50) NULL,
-      imagem_url VARCHAR(255) NULL,
+      imagem_url LONGTEXT NULL,
+      publico_alvo VARCHAR(200) NULL,
+      horario_realizacao VARCHAR(120) NULL,
+      servicos_ofertados TEXT NULL,
+      atividades_disponiveis TEXT NULL,
       publicada TINYINT(1) NOT NULL DEFAULT 0,
       CONSTRAINT fk_camp_ubs FOREIGN KEY (ubs_id) REFERENCES ubs(id) ON DELETE CASCADE
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
@@ -201,6 +205,24 @@ async function ensureSchemaAndSeed() {
       .catch((err) => {
         if (err?.code !== 'ER_DUP_FIELDNAME') throw err;
       });
+  }
+
+  await pool.query('ALTER TABLE campanhas MODIFY COLUMN imagem_url LONGTEXT NULL').catch(() => {});
+  const [campCols] = await pool.query('SHOW COLUMNS FROM campanhas');
+  const campAdds = [
+    ['publico_alvo', 'VARCHAR(200) NULL'],
+    ['horario_realizacao', 'VARCHAR(120) NULL'],
+    ['servicos_ofertados', 'TEXT NULL'],
+    ['atividades_disponiveis', 'TEXT NULL'],
+  ];
+  for (const [col, def] of campAdds) {
+    if (!campCols.some((c) => c.Field.toLowerCase() === col)) {
+      await pool
+        .query(`ALTER TABLE campanhas ADD COLUMN ${col} ${def}`)
+        .catch((err) => {
+          if (err?.code !== 'ER_DUP_FIELDNAME') throw err;
+        });
+    }
   }
 
   const [adminRows] = await pool.query(
