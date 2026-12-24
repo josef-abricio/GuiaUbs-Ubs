@@ -45,6 +45,40 @@ class _VacinaItem {
   }
 }
 
+String? _parseVacinaDateKey(String raw) {
+  final text = raw.trim();
+  if (text.isEmpty) return null;
+  final br = RegExp(r'^(\d{1,2})/(\d{1,2})/(\d{4})').firstMatch(text);
+  if (br != null) {
+    final d = int.tryParse(br.group(1) ?? '');
+    final m = int.tryParse(br.group(2) ?? '');
+    final y = int.tryParse(br.group(3) ?? '');
+    if (d != null && m != null && y != null && m >= 1 && m <= 12 && d >= 1 && d <= 31) {
+      return '$y-${m.toString().padLeft(2, '0')}-${d.toString().padLeft(2, '0')}';
+    }
+  }
+  final iso = RegExp(r'^(\d{4})-(\d{1,2})-(\d{1,2})').firstMatch(text);
+  if (iso != null) {
+    final y = int.tryParse(iso.group(1) ?? '');
+    final m = int.tryParse(iso.group(2) ?? '');
+    final d = int.tryParse(iso.group(3) ?? '');
+    if (d != null && m != null && y != null && m >= 1 && m <= 12 && d >= 1 && d <= 31) {
+      return '$y-${m.toString().padLeft(2, '0')}-${d.toString().padLeft(2, '0')}';
+    }
+  }
+  return null;
+}
+
+String _toDateKey(DateTime dt) {
+  return '${dt.year}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}';
+}
+
+String _formatBrDate(String key) {
+  final parts = key.split('-');
+  if (parts.length != 3) return key;
+  return '${parts[2]}/${parts[1]}/${parts[0]}';
+}
+
 class VacinasPage extends StatefulWidget {
   const VacinasPage({super.key});
 
@@ -55,6 +89,9 @@ class VacinasPage extends StatefulWidget {
 class _VacinasPageState extends State<VacinasPage> {
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
+  bool _calendarView = true;
+  DateTime _currentMonth = DateTime(DateTime.now().year, DateTime.now().month, 1);
+  String _selectedDayKey = _toDateKey(DateTime.now());
   List<_VacinaItem> _vacinas = [];
   bool _loading = true;
   String? _erro;
@@ -167,6 +204,46 @@ class _VacinasPageState extends State<VacinasPage> {
                     controller: _searchController,
                     onChanged: (value) => setState(() => _searchQuery = value),
                   ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ChoiceChip(
+                          label: const Center(child: Text('Calendário')),
+                          selected: _calendarView,
+                          onSelected: (_) =>
+                              setState(() => _calendarView = true),
+                          selectedColor: _VacColors.green,
+                          backgroundColor: Colors.white,
+                          labelStyle: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: _calendarView
+                                ? Colors.white
+                                : _VacColors.darkGreen,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: ChoiceChip(
+                          label: const Center(child: Text('Lista')),
+                          selected: !_calendarView,
+                          onSelected: (_) =>
+                              setState(() => _calendarView = false),
+                          selectedColor: _VacColors.green,
+                          backgroundColor: Colors.white,
+                          labelStyle: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: !_calendarView
+                                ? Colors.white
+                                : _VacColors.darkGreen,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                   const SizedBox(height: 14),
                   if (_loading)
                     const Padding(
@@ -199,6 +276,8 @@ class _VacinasPageState extends State<VacinasPage> {
                         ],
                       ),
                     )
+                  else if (_calendarView)
+                    _buildCalendarSection(filtered)
                   else if (filtered.isEmpty)
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 28),
@@ -264,6 +343,249 @@ class _VacinasPageState extends State<VacinasPage> {
       bottomNavigationBar: _VacBottomBar(
         onHomeTap: () => Navigator.of(context).popUntil((r) => r.isFirst),
       ),
+    );
+  }
+
+  Widget _buildCalendarSection(List<_VacinaItem> items) {
+    const months = [
+      'Janeiro',
+      'Fevereiro',
+      'Março',
+      'Abril',
+      'Maio',
+      'Junho',
+      'Julho',
+      'Agosto',
+      'Setembro',
+      'Outubro',
+      'Novembro',
+      'Dezembro',
+    ];
+    const weekdays = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
+
+    final byDate = <String, List<_VacinaItem>>{};
+    final continuous = <_VacinaItem>[];
+    for (final v in items) {
+      final key = _parseVacinaDateKey(v.data);
+      if (key != null) {
+        byDate.putIfAbsent(key, () => []).add(v);
+      } else {
+        continuous.add(v);
+      }
+    }
+
+    final year = _currentMonth.year;
+    final month = _currentMonth.month;
+    final firstWeekday = DateTime(year, month, 1).weekday % 7; // Dom = 0
+    final daysInMonth = DateTime(year, month + 1, 0).day;
+    final totalCells = firstWeekday + daysInMonth;
+    final todayKey = _toDateKey(DateTime.now());
+    final selectedItems = byDate[_selectedDayKey] ?? [];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: _VacColors.gold, width: 1.1),
+          ),
+          child: Column(
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    '${months[month - 1]} $year',
+                    style: const TextStyle(
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w700,
+                      color: _VacColors.darkGreen,
+                    ),
+                  ),
+                  Row(
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.chevron_left, color: _VacColors.darkGreen),
+                        onPressed: () => setState(() {
+                          _currentMonth = DateTime(year, month - 1, 1);
+                        }),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.chevron_right, color: _VacColors.darkGreen),
+                        onPressed: () => setState(() {
+                          _currentMonth = DateTime(year, month + 1, 1);
+                        }),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: weekdays
+                    .map(
+                      (w) => Expanded(
+                        child: Center(
+                          child: Text(
+                            w,
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: _VacColors.textMuted,
+                            ),
+                          ),
+                        ),
+                      ),
+                    )
+                    .toList(),
+              ),
+              const SizedBox(height: 8),
+              GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 7,
+                  mainAxisSpacing: 6,
+                  crossAxisSpacing: 6,
+                  childAspectRatio: 1,
+                ),
+                itemCount: totalCells,
+                itemBuilder: (context, index) {
+                  if (index < firstWeekday) return const SizedBox.shrink();
+                  final day = index - firstWeekday + 1;
+                  final key = _toDateKey(DateTime(year, month, day));
+                  final dayVacs = byDate[key] ?? [];
+                  final isSelected = _selectedDayKey == key;
+                  final isToday = todayKey == key;
+                  final hasDisp = dayVacs.any((v) => v.disponivel);
+                  final hasIndisp = dayVacs.any((v) => !v.disponivel);
+
+                  return InkWell(
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: () => setState(() => _selectedDayKey = key),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: isSelected
+                            ? _VacColors.green
+                            : dayVacs.isNotEmpty
+                                ? _VacColors.availableBg.withValues(alpha: 0.45)
+                                : _VacColors.cream,
+                        borderRadius: BorderRadius.circular(10),
+                        border: isToday && !isSelected
+                            ? Border.all(color: _VacColors.green, width: 1.4)
+                            : null,
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            '$day',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                              color: isSelected
+                                  ? Colors.white
+                                  : _VacColors.darkGreen,
+                            ),
+                          ),
+                          if (dayVacs.isNotEmpty) ...[
+                            const SizedBox(height: 2),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                if (hasDisp)
+                                  Container(
+                                    width: 6,
+                                    height: 6,
+                                    decoration: BoxDecoration(
+                                      color: isSelected
+                                          ? Colors.white
+                                          : _VacColors.availableText,
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                if (hasDisp && hasIndisp)
+                                  const SizedBox(width: 2),
+                                if (hasIndisp)
+                                  Container(
+                                    width: 6,
+                                    height: 6,
+                                    decoration: BoxDecoration(
+                                      color: isSelected
+                                          ? Colors.amber
+                                          : _VacColors.unavailableText,
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        Text(
+          'Programação para ${_formatBrDate(_selectedDayKey)}',
+          style: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+            color: _VacColors.darkGreen,
+          ),
+        ),
+        const SizedBox(height: 8),
+        if (selectedItems.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 10),
+            child: Text(
+              'Nenhuma vacina com data específica neste dia.',
+              style: TextStyle(fontSize: 12.5, color: _VacColors.textMuted),
+            ),
+          )
+        else
+          ...selectedItems.map((item) {
+            final originalIndex = _vacinas.indexOf(item);
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: _VacinaCard(
+                item: item,
+                onUpdate: () => _abrirFormulario(editIndex: originalIndex),
+                onDelete: () => _removerVacina(originalIndex),
+              ),
+            );
+          }),
+        if (continuous.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Text(
+            'Disponibilidade contínua / Sem data fixa (${continuous.length})',
+            style: const TextStyle(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w700,
+              color: _VacColors.darkGreen,
+            ),
+          ),
+          const SizedBox(height: 8),
+          ...continuous.map((item) {
+            final originalIndex = _vacinas.indexOf(item);
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: _VacinaCard(
+                item: item,
+                onUpdate: () => _abrirFormulario(editIndex: originalIndex),
+                onDelete: () => _removerVacina(originalIndex),
+              ),
+            );
+          }),
+        ],
+      ],
     );
   }
 }
@@ -970,6 +1292,249 @@ class _CadastroVacinaPageState extends State<CadastroVacinaPage> {
       bottomNavigationBar: _VacBottomBar(
         onHomeTap: () => Navigator.of(context).popUntil((r) => r.isFirst),
       ),
+    );
+  }
+
+  Widget _buildCalendarSection(List<_VacinaItem> items) {
+    const months = [
+      'Janeiro',
+      'Fevereiro',
+      'Março',
+      'Abril',
+      'Maio',
+      'Junho',
+      'Julho',
+      'Agosto',
+      'Setembro',
+      'Outubro',
+      'Novembro',
+      'Dezembro',
+    ];
+    const weekdays = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
+
+    final byDate = <String, List<_VacinaItem>>{};
+    final continuous = <_VacinaItem>[];
+    for (final v in items) {
+      final key = _parseVacinaDateKey(v.data);
+      if (key != null) {
+        byDate.putIfAbsent(key, () => []).add(v);
+      } else {
+        continuous.add(v);
+      }
+    }
+
+    final year = _currentMonth.year;
+    final month = _currentMonth.month;
+    final firstWeekday = DateTime(year, month, 1).weekday % 7; // Dom = 0
+    final daysInMonth = DateTime(year, month + 1, 0).day;
+    final totalCells = firstWeekday + daysInMonth;
+    final todayKey = _toDateKey(DateTime.now());
+    final selectedItems = byDate[_selectedDayKey] ?? [];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: _VacColors.gold, width: 1.1),
+          ),
+          child: Column(
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    '${months[month - 1]} $year',
+                    style: const TextStyle(
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w700,
+                      color: _VacColors.darkGreen,
+                    ),
+                  ),
+                  Row(
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.chevron_left, color: _VacColors.darkGreen),
+                        onPressed: () => setState(() {
+                          _currentMonth = DateTime(year, month - 1, 1);
+                        }),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.chevron_right, color: _VacColors.darkGreen),
+                        onPressed: () => setState(() {
+                          _currentMonth = DateTime(year, month + 1, 1);
+                        }),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: weekdays
+                    .map(
+                      (w) => Expanded(
+                        child: Center(
+                          child: Text(
+                            w,
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: _VacColors.textMuted,
+                            ),
+                          ),
+                        ),
+                      ),
+                    )
+                    .toList(),
+              ),
+              const SizedBox(height: 8),
+              GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 7,
+                  mainAxisSpacing: 6,
+                  crossAxisSpacing: 6,
+                  childAspectRatio: 1,
+                ),
+                itemCount: totalCells,
+                itemBuilder: (context, index) {
+                  if (index < firstWeekday) return const SizedBox.shrink();
+                  final day = index - firstWeekday + 1;
+                  final key = _toDateKey(DateTime(year, month, day));
+                  final dayVacs = byDate[key] ?? [];
+                  final isSelected = _selectedDayKey == key;
+                  final isToday = todayKey == key;
+                  final hasDisp = dayVacs.any((v) => v.disponivel);
+                  final hasIndisp = dayVacs.any((v) => !v.disponivel);
+
+                  return InkWell(
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: () => setState(() => _selectedDayKey = key),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: isSelected
+                            ? _VacColors.green
+                            : dayVacs.isNotEmpty
+                                ? _VacColors.availableBg.withValues(alpha: 0.45)
+                                : _VacColors.cream,
+                        borderRadius: BorderRadius.circular(10),
+                        border: isToday && !isSelected
+                            ? Border.all(color: _VacColors.green, width: 1.4)
+                            : null,
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            '$day',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                              color: isSelected
+                                  ? Colors.white
+                                  : _VacColors.darkGreen,
+                            ),
+                          ),
+                          if (dayVacs.isNotEmpty) ...[
+                            const SizedBox(height: 2),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                if (hasDisp)
+                                  Container(
+                                    width: 6,
+                                    height: 6,
+                                    decoration: BoxDecoration(
+                                      color: isSelected
+                                          ? Colors.white
+                                          : _VacColors.availableText,
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                if (hasDisp && hasIndisp)
+                                  const SizedBox(width: 2),
+                                if (hasIndisp)
+                                  Container(
+                                    width: 6,
+                                    height: 6,
+                                    decoration: BoxDecoration(
+                                      color: isSelected
+                                          ? Colors.amber
+                                          : _VacColors.unavailableText,
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        Text(
+          'Programação para ${_formatBrDate(_selectedDayKey)}',
+          style: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+            color: _VacColors.darkGreen,
+          ),
+        ),
+        const SizedBox(height: 8),
+        if (selectedItems.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 10),
+            child: Text(
+              'Nenhuma vacina com data específica neste dia.',
+              style: TextStyle(fontSize: 12.5, color: _VacColors.textMuted),
+            ),
+          )
+        else
+          ...selectedItems.map((item) {
+            final originalIndex = _vacinas.indexOf(item);
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: _VacinaCard(
+                item: item,
+                onUpdate: () => _abrirFormulario(editIndex: originalIndex),
+                onDelete: () => _removerVacina(originalIndex),
+              ),
+            );
+          }),
+        if (continuous.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Text(
+            'Disponibilidade contínua / Sem data fixa (${continuous.length})',
+            style: const TextStyle(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w700,
+              color: _VacColors.darkGreen,
+            ),
+          ),
+          const SizedBox(height: 8),
+          ...continuous.map((item) {
+            final originalIndex = _vacinas.indexOf(item);
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: _VacinaCard(
+                item: item,
+                onUpdate: () => _abrirFormulario(editIndex: originalIndex),
+                onDelete: () => _removerVacina(originalIndex),
+              ),
+            );
+          }),
+        ],
+      ],
     );
   }
 }
