@@ -227,7 +227,7 @@ class _AgendaPageState extends State<AgendaPage> {
                 children: [
                   _PageTitleRow(
                     iconAsset: 'lib/IMG/agenda_inicio/Vector.png',
-                    title: 'Agendamento',
+                    title: 'Agenda da UBS',
                     subtitle:
                         'Veja quais médicos estarão atendendo na\n${UbsSession.current?['nome'] ?? 'UBS'} e em quais dias.',
                   ),
