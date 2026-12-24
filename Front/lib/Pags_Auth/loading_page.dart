@@ -2,8 +2,10 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../Pags_UBS/admin_ubs.dart';
 import '../Pags_UBS/inicio_ubs.dart';
 import '../services/api_service.dart';
+import '../services/ubs_session.dart';
 
 class LoadingPage extends StatefulWidget {
   const LoadingPage({super.key});
@@ -49,11 +51,14 @@ class _LoadingPageState extends State<LoadingPage>
     if (!mounted || _navigated) return;
     _navigated = true;
 
+    final Widget destination = UbsSession.isAdmin
+        ? const AdminUbsPage()
+        : const InicioUBS();
+
     Navigator.of(context).pushReplacement(
       PageRouteBuilder<void>(
         transitionDuration: const Duration(milliseconds: 450),
-        pageBuilder: (context, animation, secondaryAnimation) =>
-            const InicioUBS(),
+        pageBuilder: (context, animation, secondaryAnimation) => destination,
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
           return FadeTransition(opacity: animation, child: child);
         },

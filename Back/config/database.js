@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const mysql = require('mysql2/promise');
+const { hashPassword } = require('../helpers/auth');
 
 function buildSslConfig() {
   const sslEnabled = String(process.env.DB_SSL || '').toLowerCase() === 'true';
@@ -50,7 +51,8 @@ const createStatements = [
       imagem_url VARCHAR(255) NULL,
       ativa TINYINT(1) NOT NULL DEFAULT 1,
       email VARCHAR(150) NULL UNIQUE,
-      senha VARCHAR(255) NULL
+      senha VARCHAR(255) NULL,
+      \`nivel_permisão\` VARCHAR(30) NOT NULL DEFAULT 'ubs'
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
   `,
   `
@@ -160,6 +162,35 @@ async function ensureSchemaAndSeed() {
     } catch (ignored) {
       // Ignora se a coluna não existir ou já estiver compatível
     }
+  }
+
+  const [cols] = await pool.query('SHOW COLUMNS FROM ubs');
+  const hasNivelPermisao = cols.some((c) => c.Field === 'nivel_permisão');
+  if (!hasNivelPermisao) {
+    await pool.query(
+      "ALTER TABLE ubs ADD COLUMN `nivel_permisão` VARCHAR(30) NOT NULL DEFAULT 'ubs'",
+    );
+  }
+
+  const [adminRows] = await pool.query(
+    "SELECT id FROM ubs WHERE LOWER(`nivel_permisão`) = 'administrador' LIMIT 1",
+  );
+  if (adminRows.length === 0) {
+    await pool.query(
+      `INSERT INTO ubs (nome, bairro, endereco, telefone, horario_funcionamento, ativa, email, senha, \`nivel_permisão\`)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        'Administrador GuiaUBS',
+        'Administração',
+        'Secretaria Municipal de Saúde',
+        '(85) 0000-0000',
+        'Segunda a Sexta-feira: 8h às 17h',
+        1,
+        'admin@guiaubs.local',
+        hashPassword('admin123'),
+        'administrador',
+      ],
+    );
   }
 }
 

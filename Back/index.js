@@ -56,7 +56,7 @@ app.use(async (req, res) => {
       case 'auth':
         return await handleAuthRoutes(req, res, method, segments[1] || null);
       case 'ubs':
-        return await handleUbsRoutes(req, res, method, id);
+        return await handleUbsRoutes(req, res, method, id, action);
       case 'especialidades':
         return await handleEspecialidadesRoutes(req, res, method);
       case 'atendimentos':

@@ -64,36 +64,40 @@ class ApiService {
     return Map<String, dynamic>.from(_decodeResponse(res) as Map);
   }
 
-  static Future<Map<String, dynamic>> register({
-    required String nome,
-    required String bairro,
-    required String endereco,
-    required String telefone,
-    required String horarioFuncionamento,
-    required String email,
-    required String senha,
-  }) async {
-    final res = await http
-        .post(
-          _uri('/auth/register'),
-          headers: {'Content-Type': 'application/json'},
-          body: jsonEncode({
-            'nome': nome,
-            'bairro': bairro,
-            'endereco': endereco,
-            'telefone': telefone,
-            'horario_funcionamento': horarioFuncionamento,
-            'email': email,
-            'senha': senha,
-          }),
-        )
-        .timeout(const Duration(seconds: 30));
+  // ---------------------------------------------------------------------------
+  // UBS / PERFIL / ADMIN
+  // ---------------------------------------------------------------------------
+  static Future<List<Map<String, dynamic>>> getAllUbs() async {
+    final res = await http.get(_uri('/ubs'));
+    final list = _decodeResponse(res) as List<dynamic>;
+    return list.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
+  static Future<Map<String, dynamic>> createUbs(
+    Map<String, dynamic> data,
+  ) async {
+    final res = await http.post(
+      _uri('/ubs'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode(data),
+    );
     return Map<String, dynamic>.from(_decodeResponse(res) as Map);
   }
 
-  // ---------------------------------------------------------------------------
-  // UBS / PERFIL
-  // ---------------------------------------------------------------------------
+  static Future<void> updateUbsPassword(int id, String novaSenha) async {
+    final res = await http.patch(
+      _uri('/ubs/$id/senha'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({'senha': novaSenha}),
+    );
+    _decodeResponse(res);
+  }
+
+  static Future<void> deleteUbs(int id) async {
+    final res = await http.delete(_uri('/ubs/$id'));
+    _decodeResponse(res);
+  }
+
   static Future<Map<String, dynamic>> getUbs([int? id]) async {
     final ubsId = id ?? UbsSession.ubsId;
     final res = await http.get(_uri('/ubs/$ubsId'));
