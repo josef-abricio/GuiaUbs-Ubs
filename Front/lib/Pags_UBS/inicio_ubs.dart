@@ -76,6 +76,75 @@ class _InicioUBSState extends State<InicioUBS> {
     }
   }
 
+  void _openQuickActions() {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: InicioUBS._cream,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (sheetCtx) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  'Acesso rápido',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    color: InicioUBS._darkGreen,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                ListTile(
+                  leading: const Icon(Icons.calendar_month_outlined, color: InicioUBS._darkGreen),
+                  title: const Text('Agenda da UBS'),
+                  subtitle: const Text('Atualizar dias, observações, flags e calendário'),
+                  onTap: () {
+                    Navigator.pop(sheetCtx);
+                    _openSection(context, 'Agenda');
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.vaccines_outlined, color: InicioUBS._darkGreen),
+                  title: const Text('Vacinas'),
+                  subtitle: const Text('Gerenciar programação no calendário'),
+                  onTap: () {
+                    Navigator.pop(sheetCtx);
+                    _openSection(context, 'Vacinas');
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.medication_outlined, color: InicioUBS._darkGreen),
+                  title: const Text('Medicamentos'),
+                  subtitle: const Text('Cadastrar disponibilidade na UBS ou CAF'),
+                  onTap: () {
+                    Navigator.pop(sheetCtx);
+                    _openSection(context, 'Medicamentos');
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.campaign_outlined, color: InicioUBS._darkGreen),
+                  title: const Text('Campanhas e Avisos'),
+                  subtitle: const Text('Publicar comunicados, eventos e ações'),
+                  onTap: () {
+                    Navigator.pop(sheetCtx);
+                    _openSection(context, 'Campanhas');
+                  },
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -92,7 +161,11 @@ class _InicioUBSState extends State<InicioUBS> {
               padding: const EdgeInsets.fromLTRB(22, 14, 22, 20),
               child: Column(
                 children: [
-                  const _NovoRegistroCard(),
+                  InkWell(
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: _openQuickActions,
+                    child: const _NovoRegistroCard(),
+                  ),
                   const SizedBox(height: 18),
                   Container(
                     height: 1.2,

@@ -77,6 +77,7 @@ const createStatements = [
       dom TINYINT(1) NOT NULL DEFAULT 0,
       status_atendimento VARCHAR(150) NOT NULL DEFAULT 'Atendimento normal',
       aviso_flag VARCHAR(120) NULL,
+      informacoes_adicionais TEXT NULL,
       CONSTRAINT fk_atend_ubs FOREIGN KEY (ubs_id) REFERENCES ubs(id) ON DELETE CASCADE,
       CONSTRAINT fk_atend_esp FOREIGN KEY (especialidade_id) REFERENCES especialidades(id) ON DELETE CASCADE
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
@@ -88,6 +89,7 @@ const createStatements = [
       nome_comercial VARCHAR(150) NOT NULL,
       status VARCHAR(30) NOT NULL DEFAULT 'Disponível',
       principio_ativo VARCHAR(120) NULL,
+      dosagem VARCHAR(100) NULL,
       via_administracao VARCHAR(80) NULL,
       registro_anvisa VARCHAR(60) NULL,
       fabricante VARCHAR(120) NULL,
@@ -209,6 +211,14 @@ async function ensureSchemaAndSeed() {
         if (err?.code !== 'ER_DUP_FIELDNAME') throw err;
       });
   }
+  const hasInfoAdic = atendCols.some((c) => c.Field.toLowerCase() === 'informacoes_adicionais');
+  if (!hasInfoAdic) {
+    await pool
+      .query('ALTER TABLE atendimentos_ubs ADD COLUMN informacoes_adicionais TEXT NULL')
+      .catch((err) => {
+        if (err?.code !== 'ER_DUP_FIELDNAME') throw err;
+      });
+  }
 
   await pool.query('ALTER TABLE campanhas MODIFY COLUMN imagem_url LONGTEXT NULL').catch(() => {});
   const [campCols] = await pool.query('SHOW COLUMNS FROM campanhas');
@@ -231,6 +241,7 @@ async function ensureSchemaAndSeed() {
 
   const [medCols] = await pool.query('SHOW COLUMNS FROM medicamentos');
   const medAdds = [
+    ['dosagem', 'VARCHAR(100) NULL'],
     ['disponibilidade_local', "VARCHAR(40) NOT NULL DEFAULT 'ubs'"],
     ['caf_url', 'VARCHAR(255) NULL'],
   ];

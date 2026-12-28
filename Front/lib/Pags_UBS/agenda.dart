@@ -90,6 +90,7 @@ class _AtendimentoItem {
   final String descricao;
   final String statusAtendimento;
   final String? avisoFlag;
+  final String informacoesAdicionais;
   final IconData? icon;
   final String? iconAsset;
   final Set<int> diasAtivos; // 0 = Seg ... 6 = Dom
@@ -101,6 +102,7 @@ class _AtendimentoItem {
     required this.descricao,
     required this.statusAtendimento,
     this.avisoFlag,
+    this.informacoesAdicionais = '',
     this.icon,
     this.iconAsset,
     required this.diasAtivos,
@@ -119,6 +121,7 @@ class _AtendimentoItem {
     }
     final statusRaw = json['status_atendimento']?.toString().trim() ?? '';
     final flagRaw = json['aviso_flag']?.toString().trim() ?? '';
+    final infoRaw = json['informacoes_adicionais']?.toString().trim() ?? '';
     return _AtendimentoItem(
       id: (json['id'] as num).toInt(),
       especialidadeId: (json['especialidade_id'] as num).toInt(),
@@ -127,11 +130,22 @@ class _AtendimentoItem {
       statusAtendimento:
           statusRaw.isEmpty ? statusOpcoes.first : statusRaw,
       avisoFlag: flagRaw.isEmpty ? null : flagRaw,
+      informacoesAdicionais: infoRaw,
       icon: visual.icon,
       iconAsset: visual.iconAsset,
       diasAtivos: dias,
     );
   }
+}
+
+String _agendaDateKey(DateTime dt) {
+  return '${dt.year}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}';
+}
+
+String _agendaFormatBr(String key) {
+  final parts = key.split('-');
+  if (parts.length != 3) return key;
+  return '${parts[2]}/${parts[1]}/${parts[0]}';
 }
 
 class AgendaPage extends StatefulWidget {
@@ -144,6 +158,9 @@ class AgendaPage extends StatefulWidget {
 class _AgendaPageState extends State<AgendaPage> {
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
+  bool _calendarView = true;
+  DateTime _currentMonth = DateTime(DateTime.now().year, DateTime.now().month, 1);
+  String _selectedDayKey = _agendaDateKey(DateTime.now());
   List<_AtendimentoItem> _atendimentos = [];
   bool _loading = true;
   String? _erro;
@@ -265,6 +282,46 @@ class _AgendaPageState extends State<AgendaPage> {
                     controller: _searchController,
                     onChanged: (value) => setState(() => _searchQuery = value),
                   ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ChoiceChip(
+                          label: const Center(child: Text('Calendário')),
+                          selected: _calendarView,
+                          onSelected: (_) =>
+                              setState(() => _calendarView = true),
+                          selectedColor: _AgendaColors.green,
+                          backgroundColor: Colors.white,
+                          labelStyle: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: _calendarView
+                                ? Colors.white
+                                : _AgendaColors.darkGreen,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: ChoiceChip(
+                          label: const Center(child: Text('Lista')),
+                          selected: !_calendarView,
+                          onSelected: (_) =>
+                              setState(() => _calendarView = false),
+                          selectedColor: _AgendaColors.green,
+                          backgroundColor: Colors.white,
+                          labelStyle: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: !_calendarView
+                                ? Colors.white
+                                : _AgendaColors.darkGreen,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                   const SizedBox(height: 16),
                   if (_loading)
                     const Padding(
@@ -300,6 +357,8 @@ class _AgendaPageState extends State<AgendaPage> {
                         ],
                       ),
                     )
+                  else if (_calendarView)
+                    _buildCalendarSection(items)
                   else if (items.isEmpty)
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 28),
@@ -340,6 +399,211 @@ class _AgendaPageState extends State<AgendaPage> {
       ),
     );
   }
+
+  Widget _buildCalendarSection(List<_AtendimentoItem> items) {
+    const months = [
+      'Janeiro',
+      'Fevereiro',
+      'Março',
+      'Abril',
+      'Maio',
+      'Junho',
+      'Julho',
+      'Agosto',
+      'Setembro',
+      'Outubro',
+      'Novembro',
+      'Dezembro',
+    ];
+    const weekdays = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
+
+    final year = _currentMonth.year;
+    final month = _currentMonth.month;
+    final firstWeekday = DateTime(year, month, 1).weekday % 7;
+    final daysInMonth = DateTime(year, month + 1, 0).day;
+    final totalCells = firstWeekday + daysInMonth;
+    final todayKey = _agendaDateKey(DateTime.now());
+
+    final selParts = _selectedDayKey.split('-').map(int.parse).toList();
+    final selDate = DateTime(selParts[0], selParts[1], selParts[2]);
+    final selDayIdx = selDate.weekday - 1; // 0 = Seg ... 6 = Dom
+    final dayItems =
+        items.where((a) => a.diasAtivos.contains(selDayIdx)).toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: _AgendaColors.gold, width: 1.1),
+          ),
+          child: Column(
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    '${months[month - 1]} $year',
+                    style: const TextStyle(
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w700,
+                      color: _AgendaColors.darkGreen,
+                    ),
+                  ),
+                  Row(
+                    children: [
+                      IconButton(
+                        icon: const Icon(
+                          Icons.chevron_left,
+                          color: _AgendaColors.darkGreen,
+                        ),
+                        onPressed: () => setState(() {
+                          _currentMonth = DateTime(year, month - 1, 1);
+                        }),
+                      ),
+                      IconButton(
+                        icon: const Icon(
+                          Icons.chevron_right,
+                          color: _AgendaColors.darkGreen,
+                        ),
+                        onPressed: () => setState(() {
+                          _currentMonth = DateTime(year, month + 1, 1);
+                        }),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: weekdays
+                    .map(
+                      (w) => Expanded(
+                        child: Center(
+                          child: Text(
+                            w,
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: _AgendaColors.subtitleGrey,
+                            ),
+                          ),
+                        ),
+                      ),
+                    )
+                    .toList(),
+              ),
+              const SizedBox(height: 8),
+              GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 7,
+                  mainAxisSpacing: 6,
+                  crossAxisSpacing: 6,
+                  childAspectRatio: 1,
+                ),
+                itemCount: totalCells,
+                itemBuilder: (context, index) {
+                  if (index < firstWeekday) return const SizedBox.shrink();
+                  final day = index - firstWeekday + 1;
+                  final dt = DateTime(year, month, day);
+                  final key = _agendaDateKey(dt);
+                  final dayIdx = dt.weekday - 1;
+                  final dayAtends =
+                      items.where((a) => a.diasAtivos.contains(dayIdx)).toList();
+                  final isSelected = _selectedDayKey == key;
+                  final isToday = todayKey == key;
+                  final hasFlag = dayAtends.any((a) => a.avisoFlag != null);
+
+                  return InkWell(
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: () => setState(() => _selectedDayKey = key),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: isSelected
+                            ? _AgendaColors.green
+                            : dayAtends.isNotEmpty
+                                ? _AgendaColors.reminderGreen
+                                    .withValues(alpha: 0.65)
+                                : _AgendaColors.cream,
+                        borderRadius: BorderRadius.circular(10),
+                        border: isToday && !isSelected
+                            ? Border.all(color: _AgendaColors.green, width: 1.4)
+                            : null,
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            '$day',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                              color: isSelected
+                                  ? Colors.white
+                                  : _AgendaColors.darkGreen,
+                            ),
+                          ),
+                          if (dayAtends.isNotEmpty) ...[
+                            const SizedBox(height: 2),
+                            Container(
+                              width: 6,
+                              height: 6,
+                              decoration: BoxDecoration(
+                                color: isSelected
+                                    ? Colors.white
+                                    : hasFlag
+                                        ? const Color(0xFFC62828)
+                                        : _AgendaColors.darkGreen,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        Text(
+          'Atendimentos em ${_agendaFormatBr(_selectedDayKey)}',
+          style: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+            color: _AgendaColors.darkGreen,
+          ),
+        ),
+        const SizedBox(height: 8),
+        if (dayItems.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 12),
+            child: Text(
+              'Nenhuma especialidade programada para este dia.',
+              style: TextStyle(fontSize: 12.5, color: _AgendaColors.subtitleGrey),
+            ),
+          )
+        else
+          ...dayItems.map(
+            (item) => Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: _AtendimentoCard(
+                item: item,
+                onEdit: () => _abrirCadastroAtendimento(item),
+                onDelete: () => _removerAtendimento(item),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
 }
 
 // -----------------------------------------------------------------------------
@@ -372,6 +636,7 @@ class _CadastroAtendimentoPageState extends State<_CadastroAtendimentoPage> {
   int? _especialidadeIdSelecionada;
   final TextEditingController _statusController = TextEditingController();
   final TextEditingController _flagController = TextEditingController();
+  final TextEditingController _infoController = TextEditingController();
   String? _avisoFlagSelecionado;
   final Set<int> _diasSelecionados = {};
 
@@ -384,6 +649,7 @@ class _CadastroAtendimentoPageState extends State<_CadastroAtendimentoPage> {
       _statusController.text = initial.statusAtendimento;
       _avisoFlagSelecionado = initial.avisoFlag;
       _flagController.text = initial.avisoFlag ?? '';
+      _infoController.text = initial.informacoesAdicionais;
       _diasSelecionados.addAll(initial.diasAtivos);
     }
     _carregarEspecialidades();
@@ -393,6 +659,7 @@ class _CadastroAtendimentoPageState extends State<_CadastroAtendimentoPage> {
   void dispose() {
     _statusController.dispose();
     _flagController.dispose();
+    _infoController.dispose();
     super.dispose();
   }
 
@@ -445,6 +712,9 @@ class _CadastroAtendimentoPageState extends State<_CadastroAtendimentoPage> {
             ? _AtendimentoItem.statusOpcoes.first
             : statusText,
         'aviso_flag': flagText.isEmpty ? null : flagText,
+        'informacoes_adicionais': _infoController.text.trim().isEmpty
+            ? null
+            : _infoController.text.trim(),
         'seg': _diasSelecionados.contains(0),
         'ter': _diasSelecionados.contains(1),
         'qua': _diasSelecionados.contains(2),
@@ -720,6 +990,44 @@ class _CadastroAtendimentoPageState extends State<_CadastroAtendimentoPage> {
                                   .withValues(alpha: 0.75),
                             ),
                             counterText: '',
+                            filled: true,
+                            fillColor: _AgendaColors.dayRowCream,
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 10,
+                            ),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(10),
+                              borderSide: BorderSide.none,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        const Text(
+                          'Informações adicionais',
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                            color: _AgendaColors.darkGreen,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        TextFormField(
+                          controller: _infoController,
+                          maxLines: 3,
+                          minLines: 2,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: _AgendaColors.darkGreen,
+                          ),
+                          decoration: InputDecoration(
+                            hintText:
+                                'Ex.: Trazer cartão do SUS, atendimento por ordem de chegada...',
+                            hintStyle: TextStyle(
+                              fontSize: 12,
+                              color: _AgendaColors.subtitleGrey
+                                  .withValues(alpha: 0.75),
+                            ),
                             filled: true,
                             fillColor: _AgendaColors.dayRowCream,
                             contentPadding: const EdgeInsets.symmetric(
@@ -1397,6 +1705,24 @@ class _AtendimentoCard extends StatelessWidget {
               ],
             ),
           ),
+          if (item.informacoesAdicionais.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+              decoration: BoxDecoration(
+                color: _AgendaColors.dayRowCream,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                'Informações adicionais: ${item.informacoesAdicionais}',
+                style: const TextStyle(
+                  fontSize: 11,
+                  color: _AgendaColors.darkGreen,
+                ),
+              ),
+            ),
+          ],
           const SizedBox(height: 6),
           Row(
             mainAxisAlignment: MainAxisAlignment.end,

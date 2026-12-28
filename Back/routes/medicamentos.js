@@ -39,13 +39,14 @@ async function handleMedicamentosRoutes(req, res, method, id) {
 
     const [result] = await pool.execute(
       `INSERT INTO medicamentos
-         (ubs_id, nome_comercial, status, principio_ativo, via_administracao, registro_anvisa, fabricante, lote_validade, disponibilidade_local, caf_url)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         (ubs_id, nome_comercial, status, principio_ativo, dosagem, via_administracao, registro_anvisa, fabricante, lote_validade, disponibilidade_local, caf_url)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         toInt(body.ubs_id, 1),
         body.nome_comercial,
         body.status ?? 'Disponível',
         body.principio_ativo ?? null,
+        body.dosagem ?? null,
         body.via_administracao ?? null,
         body.registro_anvisa ?? null,
         body.fabricante ?? null,
@@ -71,12 +72,13 @@ async function handleMedicamentosRoutes(req, res, method, id) {
     const body = getJsonBody(req);
     await pool.execute(
       `UPDATE medicamentos
-       SET nome_comercial = ?, status = ?, principio_ativo = ?, via_administracao = ?, registro_anvisa = ?, fabricante = ?, lote_validade = ?, disponibilidade_local = ?, caf_url = ?
+       SET nome_comercial = ?, status = ?, principio_ativo = ?, dosagem = ?, via_administracao = ?, registro_anvisa = ?, fabricante = ?, lote_validade = ?, disponibilidade_local = ?, caf_url = ?
        WHERE id = ?`,
       [
         body.nome_comercial ?? atual.nome_comercial,
         body.status ?? atual.status,
         hasKey(body, 'principio_ativo') ? body.principio_ativo : atual.principio_ativo,
+        hasKey(body, 'dosagem') ? body.dosagem : atual.dosagem,
         hasKey(body, 'via_administracao') ? body.via_administracao : atual.via_administracao,
         hasKey(body, 'registro_anvisa') ? body.registro_anvisa : atual.registro_anvisa,
         hasKey(body, 'fabricante') ? body.fabricante : atual.fabricante,

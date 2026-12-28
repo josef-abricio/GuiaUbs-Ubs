@@ -24,6 +24,7 @@ class _MedicamentoItem {
   final String nomeComercial;
   final String status;
   final String principioAtivo;
+  final String dosagem;
   final String viaAdministracao;
   final String registroAnvisa;
   final String fabricante;
@@ -36,6 +37,7 @@ class _MedicamentoItem {
     required this.nomeComercial,
     required this.status,
     required this.principioAtivo,
+    this.dosagem = '',
     required this.viaAdministracao,
     required this.registroAnvisa,
     required this.fabricante,
@@ -53,6 +55,7 @@ class _MedicamentoItem {
       nomeComercial: json['nome_comercial']?.toString() ?? '',
       status: json['status']?.toString() ?? 'Disponível',
       principioAtivo: json['principio_ativo']?.toString() ?? '',
+      dosagem: json['dosagem']?.toString() ?? '',
       viaAdministracao: json['via_administracao']?.toString() ?? '',
       registroAnvisa: json['registro_anvisa']?.toString() ?? '',
       fabricante: json['fabricante']?.toString() ?? '',
@@ -550,13 +553,13 @@ class _MedicamentoCard extends StatelessWidget {
                     ),
                   ),
                 ],
-                if (item.loteValidade.isNotEmpty) ...[
+                if (item.dosagem.isNotEmpty) ...[
                   const SizedBox(height: 2),
                   Text(
-                    item.loteValidade,
+                    'Dosagem: ${item.dosagem}',
                     style: const TextStyle(
-                      fontSize: 11,
-                      color: _MedColors.hintGrey,
+                      fontSize: 11.5,
+                      color: _MedColors.textMuted,
                     ),
                   ),
                 ],
@@ -720,6 +723,7 @@ class _CadastroMedicamentoPageState extends State<CadastroMedicamentoPage> {
   final _nomeController = TextEditingController();
   final _statusController = TextEditingController();
   final _principioController = TextEditingController();
+  final _dosagemController = TextEditingController();
   final _viaController = TextEditingController();
   final _cafUrlController = TextEditingController(text: _defaultCafUrl);
   String _disponibilidadeLocal = 'ubs';
@@ -730,6 +734,7 @@ class _CadastroMedicamentoPageState extends State<CadastroMedicamentoPage> {
     _nomeController.dispose();
     _statusController.dispose();
     _principioController.dispose();
+    _dosagemController.dispose();
     _viaController.dispose();
     _cafUrlController.dispose();
     super.dispose();
@@ -758,6 +763,7 @@ class _CadastroMedicamentoPageState extends State<CadastroMedicamentoPage> {
             ? 'Disponível'
             : _statusController.text.trim(),
         'principio_ativo': _principioController.text.trim(),
+        'dosagem': _dosagemController.text.trim(),
         'via_administracao': _viaController.text.trim(),
         'disponibilidade_local': _disponibilidadeLocal,
         'caf_url': _disponibilidadeLocal == 'caf'
@@ -861,6 +867,12 @@ class _CadastroMedicamentoPageState extends State<CadastroMedicamentoPage> {
                     hint: 'Ex: Dipirona',
                     icon: Icons.search,
                     controller: _principioController,
+                  ),
+                  _FormInputField(
+                    label: 'Dosagem',
+                    hint: 'Ex: 500mg / 50mg',
+                    icon: Icons.medication_outlined,
+                    controller: _dosagemController,
                   ),
                   _FormInputField(
                     label: 'Via de administração',
