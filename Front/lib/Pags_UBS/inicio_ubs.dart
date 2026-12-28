@@ -7,6 +7,7 @@ import 'agenda.dart';
 import 'campanhas.dart';
 import 'medicamentos.dart';
 import 'perfil.dart';
+import 'qr_code.dart';
 import 'vacinas.dart';
 
 class InicioUBS extends StatefulWidget {
@@ -52,6 +53,13 @@ class _InicioUBSState extends State<InicioUBS> {
   Future<void> _openPerfil() async {
     await Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => const PerfilPage()),
+    );
+    _carregarResumoUbs();
+  }
+
+  Future<void> _openQr() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const UbsQrPage()),
     );
     _carregarResumoUbs();
   }
@@ -135,6 +143,15 @@ class _InicioUBSState extends State<InicioUBS> {
                   onTap: () {
                     Navigator.pop(sheetCtx);
                     _openSection(context, 'Campanhas');
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.qr_code_2, color: InicioUBS._darkGreen),
+                  title: const Text('QR Code da UBS'),
+                  subtitle: const Text('Exibir e compartilhar o QR de vinculação'),
+                  onTap: () {
+                    Navigator.pop(sheetCtx);
+                    _openQr();
                   },
                 ),
               ],

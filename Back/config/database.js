@@ -2,6 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const mysql = require('mysql2/promise');
 const { hashPassword } = require('../helpers/auth');
+const { ensureUbsPublicCodes } = require('../helpers/publicCode');
 
 function buildSslConfig() {
   const sslEnabled = String(process.env.DB_SSL || '').toLowerCase() === 'true';
@@ -53,7 +54,8 @@ const createStatements = [
       email VARCHAR(150) NULL UNIQUE,
       senha VARCHAR(255) NULL,
       \`nivel_permisão\` VARCHAR(30) NOT NULL DEFAULT 'ubs',
-      responsavel VARCHAR(120) NULL
+      responsavel VARCHAR(120) NULL,
+      codigo_publico VARCHAR(64) NULL
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
   `,
   `
@@ -275,6 +277,8 @@ async function ensureSchemaAndSeed() {
       ],
     );
   }
+
+  await ensureUbsPublicCodes(pool);
 }
 
 module.exports = { pool, ensureSchemaAndSeed };

@@ -7,6 +7,7 @@ import 'ubs_session.dart';
 
 class ApiService {
   static const String _envUrl = String.fromEnvironment('API_URL');
+  static const String _envPublicUrl = String.fromEnvironment('PUBLIC_SITE_URL');
 
   static String get baseUrl {
     if (_envUrl.isNotEmpty) return _envUrl;
@@ -17,6 +18,17 @@ class ApiService {
       return 'http://10.0.2.2:8000';
     }
     return 'http://127.0.0.1:8000';
+  }
+
+  static String get publicSiteUrl {
+    if (_envPublicUrl.isNotEmpty) {
+      return _envPublicUrl.replaceAll(RegExp(r'/+$'), '');
+    }
+    final base = baseUrl.replaceAll(RegExp(r'/+$'), '');
+    if (base.endsWith('/api')) {
+      return base.substring(0, base.length - 4);
+    }
+    return base;
   }
 
   static Uri _uri(String path, [Map<String, String>? query]) {
@@ -109,6 +121,13 @@ class ApiService {
   static Future<Map<String, dynamic>> getUbs([int? id]) async {
     final ubsId = id ?? UbsSession.ubsId;
     final res = await http.get(_uri('/ubs/$ubsId'));
+    return Map<String, dynamic>.from(_decodeResponse(res) as Map);
+  }
+
+  static Future<Map<String, dynamic>> getUbsByCodigo(String codigo) async {
+    final res = await http.get(
+      _uri('/ubs/codigo/${Uri.encodeComponent(codigo.trim())}'),
+    );
     return Map<String, dynamic>.from(_decodeResponse(res) as Map);
   }
 

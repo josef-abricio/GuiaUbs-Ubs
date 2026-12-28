@@ -8,6 +8,7 @@ import '../Pags_Auth/auth_style.dart';
 import '../services/api_service.dart';
 import '../services/ubs_session.dart';
 import '../widgets/ubs_avatar.dart';
+import 'qr_code.dart';
 
 class _PerfilColors {
   static const Color green = Color(0xFF2B5620);
@@ -214,6 +215,36 @@ class _PerfilPageState extends State<PerfilPage> {
                                   backgroundColor: _PerfilColors.green,
                                   foregroundColor: Colors.white,
                                   elevation: 3,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 22,
+                                    vertical: 11,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(22),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            Center(
+                              child: ElevatedButton.icon(
+                                onPressed: () => Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => const UbsQrPage(),
+                                  ),
+                                ),
+                                icon: const Icon(Icons.qr_code_2, size: 18),
+                                label: const Text(
+                                  'QR Code da unidade',
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: _PerfilColors.iconGreen,
+                                  foregroundColor: Colors.white,
+                                  elevation: 2,
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 22,
                                     vertical: 11,
