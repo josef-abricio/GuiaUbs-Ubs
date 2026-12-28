@@ -122,6 +122,7 @@ const createStatements = [
       horario_realizacao VARCHAR(120) NULL,
       servicos_ofertados TEXT NULL,
       atividades_disponiveis TEXT NULL,
+      categoria_flag VARCHAR(80) NULL DEFAULT 'Campanha',
       publicada TINYINT(1) NOT NULL DEFAULT 0,
       CONSTRAINT fk_camp_ubs FOREIGN KEY (ubs_id) REFERENCES ubs(id) ON DELETE CASCADE
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
@@ -216,6 +217,7 @@ async function ensureSchemaAndSeed() {
     ['horario_realizacao', 'VARCHAR(120) NULL'],
     ['servicos_ofertados', 'TEXT NULL'],
     ['atividades_disponiveis', 'TEXT NULL'],
+    ['categoria_flag', "VARCHAR(80) NULL DEFAULT 'Campanha'"],
   ];
   for (const [col, def] of campAdds) {
     if (!campCols.some((c) => c.Field.toLowerCase() === col)) {

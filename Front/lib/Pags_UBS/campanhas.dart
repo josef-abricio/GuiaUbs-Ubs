@@ -19,8 +19,18 @@ class _CampColors {
 }
 
 class _CampanhaItem {
+  static const List<String> categoriaFlags = [
+    'Campanha',
+    'Evento',
+    'Corrida',
+    'Encontro',
+    'Ação pontual',
+    'Comunicado geral',
+  ];
+
   final int id;
   final String titulo;
+  final String categoriaFlag;
   final String descricao;
   final String localizacao;
   final String dataInicio;
@@ -34,6 +44,7 @@ class _CampanhaItem {
   const _CampanhaItem({
     required this.id,
     required this.titulo,
+    this.categoriaFlag = 'Campanha',
     required this.descricao,
     required this.localizacao,
     required this.dataInicio,
@@ -46,9 +57,11 @@ class _CampanhaItem {
   });
 
   factory _CampanhaItem.fromJson(Map<String, dynamic> json) {
+    final flag = json['categoria_flag']?.toString().trim() ?? '';
     return _CampanhaItem(
       id: (json['id'] as num).toInt(),
       titulo: json['titulo']?.toString() ?? '',
+      categoriaFlag: flag.isEmpty ? 'Campanha' : flag,
       descricao: json['descricao']?.toString() ?? '',
       localizacao: json['localizacao']?.toString() ?? '',
       dataInicio: json['data_inicio']?.toString() ?? '',
@@ -383,6 +396,25 @@ class _CampanhaCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE2EEFB),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        item.categoriaFlag,
+                        style: const TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF1565B8),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 5),
                     Text(
                       item.titulo,
                       style: const TextStyle(
@@ -642,6 +674,7 @@ class CadastroCampanhaPage extends StatefulWidget {
 
 class _CadastroCampanhaPageState extends State<CadastroCampanhaPage> {
   late final TextEditingController _tituloController;
+  late final TextEditingController _flagController;
   late final TextEditingController _descricaoController;
   late final TextEditingController _localizacaoController;
   late final TextEditingController _inicioController;
@@ -657,6 +690,8 @@ class _CadastroCampanhaPageState extends State<CadastroCampanhaPage> {
     super.initState();
     _tituloController =
         TextEditingController(text: widget.initialItem?.titulo ?? '');
+    _flagController = TextEditingController(
+        text: widget.initialItem?.categoriaFlag ?? 'Campanha');
     _descricaoController =
         TextEditingController(text: widget.initialItem?.descricao ?? '');
     _localizacaoController =
@@ -678,6 +713,7 @@ class _CadastroCampanhaPageState extends State<CadastroCampanhaPage> {
   @override
   void dispose() {
     _tituloController.dispose();
+    _flagController.dispose();
     _descricaoController.dispose();
     _localizacaoController.dispose();
     _inicioController.dispose();
@@ -707,6 +743,9 @@ class _CadastroCampanhaPageState extends State<CadastroCampanhaPage> {
     final payload = {
       'ubs_id': UbsSession.ubsId,
       'titulo': titulo,
+      'categoria_flag': _flagController.text.trim().isEmpty
+          ? 'Campanha'
+          : _flagController.text.trim(),
       'descricao': _descricaoController.text.trim().isEmpty
           ? 'Descrição sobre a campanha.'
           : _descricaoController.text.trim(),
@@ -812,8 +851,46 @@ class _CadastroCampanhaPageState extends State<CadastroCampanhaPage> {
                   const SizedBox(height: 5),
                   _GoldBorderField(
                     controller: _tituloController,
-                    hint: 'Insira o título da campanha',
+                    hint: 'Insira o título do comunicado ou campanha',
                     icon: Icons.text_fields,
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Classificação / Identificador (Flag)',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: _CampColors.darkGreen,
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  _GoldBorderField(
+                    controller: _flagController,
+                    hint: 'Ex: Evento, Campanha, Corrida, Encontro...',
+                    icon: Icons.flag_outlined,
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: _CampanhaItem.categoriaFlags.map((flag) {
+                      final selected = _flagController.text.trim() == flag;
+                      return ChoiceChip(
+                        label: Text(flag),
+                        selected: selected,
+                        onSelected: (_) =>
+                            setState(() => _flagController.text = flag),
+                        selectedColor: _CampColors.green,
+                        backgroundColor: Colors.white,
+                        labelStyle: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: selected
+                              ? Colors.white
+                              : _CampColors.darkGreen,
+                        ),
+                      );
+                    }).toList(),
                   ),
                   const SizedBox(height: 12),
                   const Text(

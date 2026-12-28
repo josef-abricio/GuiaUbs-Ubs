@@ -37,8 +37,8 @@ async function handleCampanhasRoutes(req, res, method, id, action) {
     const [result] = await pool.execute(
       `INSERT INTO campanhas
          (ubs_id, titulo, descricao, localizacao, data_inicio, data_fim, imagem_url,
-          publico_alvo, horario_realizacao, servicos_ofertados, atividades_disponiveis, publicada)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          publico_alvo, horario_realizacao, servicos_ofertados, atividades_disponiveis, categoria_flag, publicada)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         toInt(body.ubs_id, 1),
         body.titulo,
@@ -51,6 +51,7 @@ async function handleCampanhasRoutes(req, res, method, id, action) {
         body.horario_realizacao ?? null,
         body.servicos_ofertados ?? null,
         body.atividades_disponiveis ?? null,
+        !isEmpty(body.categoria_flag) ? String(body.categoria_flag).trim() : 'Campanha',
         isSet(body.publicada) ? toBoolInt(body.publicada, 0) : 0,
       ],
     );
@@ -85,7 +86,7 @@ async function handleCampanhasRoutes(req, res, method, id, action) {
     await pool.execute(
       `UPDATE campanhas
        SET titulo = ?, descricao = ?, localizacao = ?, data_inicio = ?, data_fim = ?, imagem_url = ?,
-           publico_alvo = ?, horario_realizacao = ?, servicos_ofertados = ?, atividades_disponiveis = ?, publicada = ?
+           publico_alvo = ?, horario_realizacao = ?, servicos_ofertados = ?, atividades_disponiveis = ?, categoria_flag = ?, publicada = ?
        WHERE id = ?`,
       [
         body.titulo ?? atual.titulo,
@@ -100,6 +101,11 @@ async function handleCampanhasRoutes(req, res, method, id, action) {
         hasKey(body, 'atividades_disponiveis')
           ? body.atividades_disponiveis
           : atual.atividades_disponiveis,
+        hasKey(body, 'categoria_flag')
+          ? !isEmpty(body.categoria_flag)
+            ? String(body.categoria_flag).trim()
+            : 'Campanha'
+          : atual.categoria_flag || 'Campanha',
         isSet(body.publicada) ? toBoolInt(body.publicada, publicadaAtual) : publicadaAtual,
         id,
       ],
